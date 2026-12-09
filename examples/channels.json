@@ -1,0 +1,265 @@
+[
+ {
+  "id": "UCLsooMJoIpl_7ux2jvdPB-Q",
+  "name": "Super Simple Songs - Kids Songs",
+  "status": "ok",
+  "note": "Bài hát chậm, rõ lời. Duyệt TỪNG VIDEO (kho video có nhiều Halloween)",
+  "lang": "en",
+  "promote": true
+ },
+ {
+  "id": "UCG2CL6EUjG8TVT1Tpl9nJdg",
+  "name": "Ms Rachel - Toddler Learning Videos",
+  "status": "ok",
+  "note": "Giáo viên thật, nói chậm, tập nói 1–3 tuổi. Duyệt kèm chặn 2 video Halloween",
+  "lang": "en",
+  "promote": true
+ },
+ {
+  "id": "UCPlwvN0w4qFSP1FllALB92w",
+  "name": "Numberblocks",
+  "status": "ok",
+  "note": "Đếm số – rất hợp. Duyệt TỪNG VIDEO (kho video có nhiều Halloween)",
+  "lang": "en",
+  "promote": true
+ },
+ {
+  "id": "UC_qs3c0ehDvZkbiEbOj6Drg",
+  "name": "Alphablocks",
+  "status": "ok",
+  "note": "Phonics – rất hợp. Duyệt TỪNG VIDEO (kho video có nhiều Halloween)",
+  "lang": "en",
+  "promote": true
+ },
+ {
+  "id": "UCoookXUzPciGrEZEXmh4Jjg",
+  "name": "Sesame Street",
+  "status": "ok",
+  "note": "Kỹ năng xã hội. Duyệt TỪNG VIDEO (kho video có nhiều Halloween)",
+  "lang": "en"
+ },
+ {
+  "id": "UCoDtSB_WMNFXEYzuJkO-tWQ",
+  "name": "Tép Còi TV",
+  "status": "ok",
+  "note": "29 chữ cái TV, đếm 1–20, hình khối. Quét kho video: sạch (0 Halloween); kênh nhỏ, xem thử 1 video | 09/12/2026: video thử đều \"không thể phát\" trên YouTube Kids – không dùng để phát lái đề xuất",
+  "lang": "vi",
+  "promote": false
+ },
+ {
+  "id": "UCkOHKrNgvdZABG2EJ0SATwQ",
+  "name": "DẠY BÉ HỌC (@daybehoc88)",
+  "status": "block",
+  "note": "Chặn cả kênh (chuyển sang Mầm non 08/12/2026): Không có trên YouTube Kids (mọi video báo không phát được) – không thêm vào app được",
+  "lang": "vi"
+ },
+ {
+  "id": "UCvJ6cedBSNuxIZcBOZyAfEQ",
+  "name": "Thanh Nấm",
+  "status": "ok",
+  "note": "Cô giáo thật, chữ Việt + Anh. Quét kho video: sạch (0 Halloween) | 09/12/2026: video thử đều \"không thể phát\" trên YouTube Kids – không dùng để phát lái đề xuất",
+  "lang": "vi",
+  "promote": false
+ },
+ {
+  "id": "UCJSqD3sSdMr0mnSwv-_gD4Q",
+  "name": "POPS Kids Music",
+  "status": "ok",
+  "note": "Nhạc thiếu nhi Việt + Anh. Quét kho video: sạch; 1 năm không đăng mới",
+  "lang": "vi"
+ },
+ {
+  "id": "UCzZYipgoOPfcP97NP9a85Fg",
+  "name": "Pinkfong! Cá mập con - Nhạc thiếu nhi",
+  "status": "block",
+  "note": "Chặn cả kênh (chuyển sang Mầm non 08/12/2026): Có 'Gia đình Cá Mập Zombie', nhịp nhanh, kích thích",
+  "lang": "vi"
+ },
+ {
+  "id": "UCOBRfDl-MG_O4Qyi1dhm-rQ",
+  "name": "Bebefinn Tiếng Việt",
+  "status": "block",
+  "note": "Chặn cả kênh (chuyển sang Mầm non 08/12/2026): Nhiều tập 'Quái vật đáng sợ' Halloween",
+  "lang": "vi"
+ },
+ {
+  "id": "UCA7QBnEDwHAEFTQpaNDT5Iw",
+  "name": "BabyBus - Nhạc thiếu nhi",
+  "status": "block",
+  "note": "Chặn cả kênh (chuyển sang Mầm non 08/12/2026): Nhịp nhanh, nhiều tập rượt đuổi/truy bắt",
+  "lang": "vi"
+ },
+ {
+  "id": "UCVQNnjuCK7_6ABtP5QZ875w",
+  "name": "LiaChaCha",
+  "status": "block",
+  "note": "Chặn cả kênh (chuyển sang Mầm non 08/12/2026): Bài siêu anh hùng, 'thử thách', Halloween",
+  "lang": "vi"
+ },
+ {
+  "id": "UCLxaUpKb2qYs6_uKqvaWv-w",
+  "name": "VTV7 KIDS",
+  "status": "ok",
+  "note": "Chỉ duyệt từng tập \"ABC Vui từng giờ\" (chữ cái TV) và \"123 Ta cùng đếm\"; nội dung còn lại là tuổi teen",
+  "lang": "vi",
+  "promote": true,
+  "only": "ABC Vui từng giờ|123 TA CÙNG ĐẾM"
+ },
+ {
+  "id": "UCNy5c6_lG6TC2oqKK13hyFQ",
+  "name": "VOI TV",
+  "status": "ok",
+  "note": "Nhạc thiếu nhi + học chữ cái TV qua bài hát. Phụ huynh giữ kênh; video vẽ đồ chơi Pop Mart chặn từng video.",
+  "lang": "vi",
+  "promote": true
+ },
+ {
+  "id": "UCp6Wtl0GXrqAnC_OEZmzudA",
+  "name": "Chun Chin - Chill cùng bé iu",
+  "status": "ok",
+  "note": "Nhạc thiếu nhi Việt hoạt hình, đồng dao. Duyệt được, kèm chặn 1 video Halloween; nhiều liên khúc dài ~1 giờ",
+  "lang": "vi"
+ },
+ {
+  "id": "UCmXEb1EPBHCtFGjhzGqr2TQ",
+  "name": "Cô Tú Mầm Non",
+  "status": "ok",
+  "note": "Cô giáo mầm non thật: màu sắc, toán mầm non, con vật, chuyện kể. Quét kho video: sạch; kênh nhỏ (40 video) | 09/12/2026: video thử đều \"không thể phát\" trên YouTube Kids – không dùng để phát lái đề xuất",
+  "lang": "vi",
+  "promote": false
+ },
+ {
+  "id": "UCbCmjCuTUZos6Inko4u57UQ",
+  "name": "Cocomelon - Nursery Rhymes",
+  "status": "block",
+  "note": "Nhịp dồn dập, cắt cảnh liên tục (dễ kích thích quá mức), 83 video Halloween/quái vật"
+ },
+ {
+  "id": "UCwgAK_3nTZBRpwSmwX468hA",
+  "name": "Vầng Trăng Cổ Tích",
+  "status": "block",
+  "note": "Truyện \"Quà tặng cuộc sống\" cho người lớn (quan tham, làm con dâu), không đánh dấu cho trẻ em, dài 10–200 phút"
+ },
+ {
+  "id": "UC4GaQ9fCH5IpAq1AImj7XuQ",
+  "name": "English Tree",
+  "status": "block",
+  "note": "Bài ABC có lời \"zombie, vampire, ghost, witch\"; 17 video xấu"
+ },
+ {
+  "id": "UC7Pq3Ko42YpkCB_Q4E981jw",
+  "name": "Kids TV - Nursery Rhymes And Baby Songs",
+  "status": "block",
+  "note": "Hoạt hình 3D sản xuất hàng loạt, 442 video Halloween/quái vật, \"dance challenge\""
+ },
+ {
+  "id": "UCeVTeLnKQ17H1hoT3kVd1iQ",
+  "name": "Kids Tv Vietnam - nhac thieu nhi hay nhất",
+  "status": "block",
+  "note": "Bản lồng tiếng Việt của Kids TV: 166 video xấu, có \"Halloween đêm\", \"Hình phạt bắn ra\""
+ },
+ {
+  "id": "UCK2SSivXjjVK42gJiyzjCcg",
+  "name": "Super Pandobi Việt Nam - Nhạc Thiếu Nhi Cho Bé",
+  "status": "ok",
+  "note": "Quét kho cũ: 1 video xấu → chặn dần"
+ },
+ {
+  "id": "UCZBu4SD7RaHHwKJqjtE1KGw",
+  "name": "edubuzzkids",
+  "status": "block",
+  "note": "Hoạt hình 3D \"bóng màu\" kiểu sản xuất hàng loạt, ít nội dung học"
+ },
+ {
+  "id": "UCOvGpSjYD0cUMpjWofuGHmQ",
+  "name": "Cẩm nang tiểu học",
+  "status": "block",
+  "note": "3 video dài > 20 phút từ kênh không chính chủ; dành cho học sinh tiểu học"
+ },
+ {
+  "id": "UC0fXNmjDoC7ckPyT6qM8Urw",
+  "name": "CBeebies",
+  "status": "ok",
+  "note": "Quét kho cũ: 121 video xấu → chặn dần"
+ },
+ {
+  "id": "UC5r0xuk4DsjsYiCq8H7AlDg",
+  "name": "VTV7",
+  "status": "block",
+  "note": "Đăng hàng loạt (29 video/7 ngày), nhiều nội dung tuổi teen/người lớn"
+ },
+ {
+  "id": "UCrNnk0wFBnCS1awGjq_ijGQ",
+  "name": "PBS KIDS",
+  "status": "ok",
+  "note": "Quét kho cũ: 126 video xấu → chặn dần"
+ },
+ {
+  "id": "UCmSGWQ4Bq2RLCmhpDz0j8oA",
+  "name": "Lớp Cô Giang",
+  "status": "block",
+  "note": "Đăng hàng loạt (32 video/7 ngày), bài giảng cho học sinh"
+ },
+ {
+  "id": "UC6eq3sR4CtbvGdmInchzWUA",
+  "name": "Kênh Thiếu Nhi - BHMEDIA",
+  "status": "block",
+  "note": "6.192 video, 63 video Halloween/quái vật, nhiều Shorts"
+ },
+ {
+  "id": "UC4Hdb26_xnPQsntwLazMqYw",
+  "name": "TheLearningStation - Kids Songs and Nursery Rhymes",
+  "status": "ok",
+  "note": "Quét kho cũ: 54 video xấu → chặn dần"
+ },
+ {
+  "id": "UC5ezaYrzZpyItPSRG27MLpg",
+  "name": "POPS Kids",
+  "status": "block",
+  "note": "Đăng hàng loạt (39 video/7 ngày); Doraemon dài 20–86 phút, có đánh nhau, \"đáng sợ\""
+ },
+ {
+  "id": "UC-qWJlvaPME3MWvrY-yjXeA",
+  "name": "British Council | LearnEnglish Kids",
+  "status": "ok",
+  "note": "Quét kho cũ: 1 video xấu → chặn dần",
+  "promote": true
+ },
+ {
+  "id": "UC2RNg_QGZriSGQo6enPLpeQ",
+  "name": "Super Crazy Kids",
+  "status": "block",
+  "note": "Hoạt hình 3D đồ chơi (búa gỗ, bóng màu) kiểu sản xuất hàng loạt, dài tới 60 phút"
+ },
+ {
+  "id": "UCNHDt6E1ZpHY-YECxEWccUA",
+  "name": "Learning Time with Timmy",
+  "status": "ok",
+  "note": "Quét kho cũ: 2 video xấu → chặn dần"
+ },
+ {
+  "id": "UCcdwLMPsaU2ezNSJU1nFoBQ",
+  "name": "Baby Shark - Pinkfong Kids’ Songs & Stories",
+  "status": "block",
+  "note": "Pinkfong bản tiếng Anh: 367 video Halloween/quái vật/zombie, nhịp nhanh kích thích"
+ },
+ {
+  "id": "UC6M4rUq68Rnpxx7AtkIumNw",
+  "name": "Học trực tuyến OLM",
+  "status": "block",
+  "note": "Đăng hàng loạt (47 video/7 ngày), bài giảng cho học sinh"
+ },
+ {
+  "id": "UCp60uYFM3BqkcQoL-FkxDSQ",
+  "name": "Đỗ Tuyết Nhi",
+  "status": "ok",
+  "note": "Quét kho cũ: sạch"
+ },
+ {
+  "id": "UCRIpOCZ1AyhwGTO48u1tStQ",
+  "name": "KONDOSAN Vietnamese - Truyện cổ tích",
+  "status": "block",
+  "note": "Tỉ lệ nặng 2,6% (không phải kênh giáo dục chính chủ); nhiều Shorts tiêu đề 😱 phù thuỷ/bẫy, cổ tích chế lại",
+  "lang": "vi"
+ }
+]

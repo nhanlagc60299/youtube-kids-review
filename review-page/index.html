@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Duyệt YouTube Kids</title>
+<meta name="claude:search" content="Trang duyệt nội dung YouTube Kids hàng tuần cho một bé mầm non. Phụ huynh xem danh sách video cần chặn và kênh được đề xuất, bấm Duyệt, Bỏ qua hoặc Đã chặn. Giao diện như thẻ thư viện thiếu nhi với ba màu đèn giao thông.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ấm, rõ, cho phụ huynh bận rộn – bấm 5 phút trên điện thoại
+   IDEA: thẻ mượn sách thư viện thiếu nhi, mỗi kênh/video là một thẻ có dấu đóng
+   PICTURE: chính danh sách thẻ; ba khối màu đèn giao thông làm chỉ số tuần
+   COLOUR and TYPE: giấy trắng ấm, đỏ cà chua, xanh lá non, vàng nghệ; Nunito tròn
+   LAYOUT: một cột 720px, tiêu đề + 3 ô đếm, rồi các nhóm thẻ */
+:root{color-scheme:light dark;
+ --bg:light-dark(#fffaf2,#17140f);--card:light-dark(#ffffff,#221e17);--ink:light-dark(#211c14,#f3ece0);
+ --mute:light-dark(#6d6457,#b3a996);--line:light-dark(#eadfcd,#3a3328);
+ --red:light-dark(#d93a2b,#ff6a5a);--green:light-dark(#2f9a4a,#5fd17a);--yellow:light-dark(#e0a100,#ffc93d);
+ --redbg:light-dark(#fde8e5,#3a1d19);--greenbg:light-dark(#e3f5e7,#183222);--yellowbg:light-dark(#fff3cc,#3a3015)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px) 64px}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.05;font-weight:900;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 22px}
+.tally{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:28px}
+.tally div{border-radius:16px;padding:14px 16px}
+.tally b{display:block;font-size:clamp(28px,7vw,40px);line-height:1;font-weight:900}
+.tally span{font-size:14px;font-weight:700}
+.t-red{background:var(--redbg);color:var(--red)}.t-yellow{background:var(--yellowbg);color:var(--yellow)}.t-green{background:var(--greenbg);color:var(--green)}
+h2{font-size:22px;margin:32px 0 4px;font-weight:900}
+.hint{color:var(--mute);font-size:15px;margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center}
+.name{font-weight:800;font-size:17px;overflow-wrap:anywhere}
+.name a{color:inherit}
+.meta{font-size:14px;color:var(--mute)}
+.tag{display:inline-block;font-size:13px;font-weight:800;border-radius:99px;padding:1px 9px;margin-right:6px}
+.vi{background:var(--redbg);color:var(--red)}.en{background:var(--greenbg);color:var(--green)}.watch{background:var(--yellowbg);color:var(--yellow)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+button{font:inherit;font-weight:800;font-size:15px;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+button.ok{background:var(--green);border-color:var(--green);color:var(--bg)}
+button.no{background:var(--red);border-color:var(--red);color:var(--bg)}
+button.mute{color:var(--mute)}
+button:disabled{opacity:.5;cursor:wait}
+button.link{min-height:36px;padding:0 10px;border:0;color:var(--mute);text-decoration:underline;font-weight:700}
+.state{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:99px;font-weight:900;font-size:15px}
+.state.ok{background:var(--greenbg);color:var(--green)}.state.no{background:var(--redbg);color:var(--red)}.state.mute{background:var(--line);color:var(--mute)}
+.card.done .name,.card.done .meta{opacity:.6}
+.card.flash{animation:flash 1.2s ease-out}
+@keyframes flash{from{box-shadow:0 0 0 4px var(--yellow)}to{box-shadow:0 0 0 0 transparent}}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,140%);max-width:min(92vw,520px);background:var(--ink);color:var(--bg);font-weight:800;padding:12px 18px;border-radius:14px;box-shadow:0 6px 24px #0004;transition:transform .25s ease;z-index:9}
+#toast.show{transform:translate(-50%,0)}#toast.err{background:var(--red);color:#fff}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}.card.flash{animation:none}}
+.empty{color:var(--mute);font-style:italic;padding:8px 0}
+#status{font-size:14px;color:var(--mute);margin-top:28px}
+details{margin-top:32px;color:var(--mute);font-size:15px}
+@media(max-width:600px){.card{grid-template-columns:minmax(0,1fr)}.btns{justify-content:flex-start}}
+</style></head><body>
+<main>
+<h1>Duyệt YouTube Kids</h1>
+<p class="sub" id="week">Đang tải…</p>
+<div class="tally">
+ <div class="t-red"><b id="nRed">–</b><span>chờ Claude chặn/mở</span></div>
+ <div class="t-yellow"><b id="nCh">–</b><span>kênh đã chặn</span></div>
+ <div class="t-green"><b id="nV">–</b><span>video đã chặn</span></div>
+</div>
+
+<h2>Video tốt Claude đã phát cho bé</h2>
+<p class="hint">Mỗi lượt Claude phát vài video học hợp với bé trên hồ sơ của bé để trang chủ đề xuất thêm nội dung tương tự. Bạn không cần làm gì.</p>
+<div id="picks"></div>
+
+<h2>Kênh bị chặn</h2>
+<p class="hint">Cả kênh không hợp với bé (nhịp dồn dập, brain rot, Halloween, nghi video AI…). Muốn mở lại kênh nào thì bấm “Mở chặn” – lượt sau Claude mở cho bạn.</p>
+<div id="chs"></div>
+
+<h2>Video bị chặn</h2>
+<p class="hint">Mỗi ngày Claude quét trang chủ YouTube Kids của bé và tự chặn video xấu; phân vân là chặn. Muốn bé xem lại video nào thì bấm “Mở chặn”.</p>
+<div id="red"></div>
+
+<p id="status"></p>
+<div id="toast" role="status" aria-live="polite"></div>
+<details><summary>Cách trang này hoạt động</summary>
+<p>Hồ sơ của bé ở chế độ “Mầm non”. Mỗi tối 20:00, Claude mở YouTube Kids của bé trong Chrome, chấm mọi video mới trên trang chủ theo tiêu chí của gia đình (chỉ Việt/Anh, không Halloween, không giật gân rùng rợn, không brain rot, thuần phong mỹ tục…) rồi tự chặn video và kênh xấu. Kênh tốt nhưng có video cũ xấu thì Claude chặn dần các video đó. Bấm nhầm thì bấm nút bên cạnh để đổi lại.</p></details>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^https:\/\//.test(u||'')?u:'#';
+let db=null,channels=[],videos=[],picks=[],meta={};
+
+// Mỗi trạng thái có đúng 1 nút để đổi ý. Claude tự chặn; phụ huynh chỉ bấm khi muốn đổi.
+const VSTATE={pending:['mute','⏳ Claude sẽ chặn','ok','Đừng chặn'],blocked:['no','⛔ Đã chặn','unblock','Mở chặn'],
+  unblock:['mute','⏳ Sẽ mở chặn ở lượt sau','blocked','Hoàn tác'],ok:['ok','✓ Không chặn','pending','Chặn lại']};
+const settled=x=>x.decision==='blocked'||x.decision==='ok';
+const sortTodo=a=>[...a].sort((x,y)=>settled(x)-settled(y));
+function row(key,x,title,href,meta){
+  const [cls,label,next,btn]=VSTATE[x.decision]||VSTATE.pending;
+  return `<div class="card${x.decision==='blocked'?' done':''}" data-card="${key}:${esc(x.id)}"><div>
+   <div class="name"><a href="${esc(href)}" target="_blank" rel="noopener">${esc(title)}</a></div>
+   <div class="meta">${esc(meta)}</div></div>
+   <div class="btns"><span class="state ${cls}">${label}</span><button class="link" data-${key}="${esc(x.id)}" data-d="${next}">${btn}</button></div></div>`;
+}
+const videoCard=v=>row('v',v,v.title,safeUrl(v.url),`${v.channel||''} · ${v.reason||''}`);
+const channelCard=c=>row('c',c,c.name,`https://www.youtube.com/channel/${c.id}`,c.note||'');
+const pickCard=p=>`<div class="card"><div>
+   <div class="name"><a href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener">${esc(p.title)}</a></div>
+   <div class="meta">${esc(p.channel)} · ${esc(p.minutes)} phút · ${esc(p.reason)}</div></div>
+   <div class="btns"><span class="state ok">▶ ${esc(p.score||'')} · ${esc(p.week||'')}</span></div></div>`;
+function fill(el,items,fn,empty){ $(el).innerHTML=items.length?items.map(fn).join(''):`<div class="empty">${empty}</div>`; }
+
+function render(){
+  const red=sortTodo(videos.filter(v=>v.verdict==='CHAN'||v.verdict==='XEM'));
+  const chs=sortTodo(channels.filter(c=>c.status==='block'));
+  $('week').textContent=meta.week?`Lượt quét ${meta.week} · ${meta.summary||''}`:'Chưa có lượt quét nào.';
+  $('nRed').textContent=[...red,...chs].filter(x=>x.decision==='pending'||x.decision==='unblock').length;
+  $('nCh').textContent=chs.filter(x=>x.decision==='blocked').length;
+  $('nV').textContent=red.filter(x=>x.decision==='blocked').length;
+  fill('picks',picks.filter(p=>p.played).sort((a,b)=>String(b.week).localeCompare(String(a.week))),pickCard,'Chưa phát video nào.');
+  fill('chs',chs,channelCard,'Chưa chặn kênh nào.');
+  fill('red',red,videoCard,'Chưa có video nào cần chặn.');
+}
+
+let toastT;
+function toast(msg,err){const t=$('toast');t.textContent=msg;t.className='show'+(err?' err':'');clearTimeout(toastT);toastT=setTimeout(()=>t.className=err?'err':'',err?6000:2500);}
+const LIST={v:()=>videos,c:()=>channels},COL={v:'videos',c:'channels'};
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-d]');if(!b||!db)return;
+  const key=b.dataset.v?'v':'c',id=b.dataset[key],decision=b.dataset.d;
+  const item=LIST[key]().find(x=>x.id===id);if(!item)return;
+  const before=item.decision,name=(item.title||item.name||'').slice(0,60);
+  b.closest('.card').querySelectorAll('button').forEach(x=>x.disabled=true);
+  item.decision=decision;render();  // đổi giao diện ngay, không chờ máy chủ
+  document.querySelector(`[data-card="${key}:${CSS.escape(id)}"]`)?.classList.add('flash');
+  try{await db.doc(COL[key]+'/'+id).update({decision,decidedAt:new Date().toLocaleString('vi-VN')});
+    toast(`✓ Đã lưu – ${(VSTATE[decision]||VSTATE.pending)[1].replace(/^\S+ /,'')}: ${name}`);}
+  catch(err){item.decision=before;render();toast('Không lưu được, bấm lại nhé: '+err.message,true);}
+});
+
+(async()=>{
+  if(typeof window.claude==='undefined'){$('week').textContent='Đây là bản file trên máy, không có dữ liệu. Mở trang trên claude.ai để xem và bấm duyệt.';return;}
+  const timer=setTimeout(()=>{$('status').textContent='Tải chậm – thử mở lại trang.';},10000);
+  db=await claude.use('db');
+  if(!db){clearTimeout(timer);$('week').textContent='Cần đăng nhập claude.ai để xem và bấm duyệt.';return;}
+  db.collection('channels').onSnapshot(s=>{clearTimeout(timer);channels=s.docs.map(d=>({id:d.id,...d.data()}));render();},e=>{$('status').textContent=e.message});
+  db.collection('picks').onSnapshot(s=>{picks=s.docs.map(d=>({id:d.id,...d.data()}));render();});
+  db.collection('videos').onSnapshot(s=>{videos=s.docs.map(d=>({id:d.id,...d.data()}));render();});
+  db.doc('meta/current').onSnapshot(s=>{meta=s.exists?s.data():{};render();});
+})();
+}
+</script>
+</body></html>

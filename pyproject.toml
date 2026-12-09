@@ -1,0 +1,26 @@
+[project]
+name = "ytkids"
+version = "0.1.0"
+description = "Review a child's YouTube Kids home feed against a family policy – CLI + MCP server for Claude"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = ["yt-dlp"]
+
+[project.optional-dependencies]
+mcp = ["mcp>=2.3,<3"]
+
+[project.scripts]
+ytkids = "ytkids.cli:main"
+ytkids-mcp = "ytkids.mcp_server:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ytkids"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"docs" = "ytkids/_docs"
+"examples" = "ytkids/_examples"

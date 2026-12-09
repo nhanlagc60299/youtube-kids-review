@@ -1,0 +1,135 @@
+# Review criteria
+
+English · [Tiếng Việt](../vi/criteria.md)
+
+Default policy for preschoolers (2–4 years). The child's own profile (name, age, allowed languages,
+learning goals) lives in `profile.json` in the data folder, not in the repo. Claude looks this document
+up section by section through the MCP tool `search_rules`, so each section should stand on its own.
+
+## Principle: better a false block than a miss
+There is no "ask the parent" bucket – in doubt, BLOCK. A wrong block costs one good video; a miss
+shows the child something bad. Parents can always unblock. All of these are BLOCKED:
+- Not sure a video passes every gate below (even a suspicion from the thumbnail).
+- Livestreams (cannot be checked in advance).
+- Longer than 20 minutes, EXCEPT official educational channels (Ms Rachel, Numberblocks… post long
+  compilations normally – still check thumbnail and title).
+- Fake/fan channels named like official ones (Numberblocks Reverse, ASMR, AI voice).
+- Not enough information (empty description, vague title).
+- Real people in costumes that can scare a 2-year-old (the Grinch…).
+
+## Mandatory gates (fail one = BLOCK)
+1. **Language:** only the languages in `profile.languages` (default Vietnamese and English). Speech,
+   captions or title in another language → block. See "Language check".
+2. **No sensational or creepy content:** ghosts, monsters, zombies, blood, accidents, kidnapping,
+   screaming, scaring; ALL-CAPS/!!!/😱 titles, terrified or exaggerated faces on thumbnails.
+3. **No brain rot:** Skibidi, meaningless AI memes/characters (Italian brainrot…), constant cuts,
+   harsh sound, flashing colors, pointless repetition, bulk AI videos with no learning content.
+4. **Good manners and family values:** no kissing/romance, no rudeness to adults, no toilet humor,
+   no swearing.
+5. **Safety:** no violence/fighting, no pranks, no dangerous behavior a child can copy (climbing,
+   playing with fire, swallowing objects, fake injections).
+6. **No Elsagate:** remixed superheroes/princesses/famous characters, adults in costume in odd situations.
+7. **No commercial content:** toy unboxing, ads, showing off stuff.
+8. **No Halloween:** every Halloween video, even the fun ones: carved pumpkins, costumes, trick or
+   treat, ghosts/witches/skeletons/zombies.
+
+## Language check
+- Title/tags with the script or marker words of another language (Hindi, Thai, Korean, Japanese,
+  Chinese, Arabic, Russian, Spanish, Portuguese, Indonesian…) → flag `lang_xx` → BLOCK.
+- Speech: take the speech-recognition captions in the original language (else the channel's own
+  captions), pick 3 sentences – first, one random middle, last – and guess each one's language
+  (`lang_sample`).
+  - A sentence in another language → `lang_xx` → BLOCK.
+  - No sentence in an allowed language, including videos without speech/captions → `lang_unknown` → BLOCK.
+  - Approved channels (status `ok`): unknown falls back to the channel's language → `lang_from_channel`,
+    not blocked for this reason. Other languages are still blocked.
+- YouTube's own language guess is not used (tested 2026-12-09: Vietnamese songs were guessed "en", a
+  Ms Rachel song "nl"). Machine captions can mishear – still block, by the principle above.
+
+## Automatic flags
+| Flag | Meaning | Action |
+|---|---|---|
+| `bad_chapter:…` | a chapter title is Halloween/scary | BLOCK (even official channels) |
+| `cat_<category>` | the title matches a content category (table below) | by the category's level |
+| `livestream` | live or upcoming | BLOCK |
+| `over_20_min` | longer than 20 minutes | BLOCK unless official channel |
+| `long_no_chapters` | > 20 min, no chapters | official channel: check thumbnail/title closely |
+| `not_made_for_kids` | not marked made for kids | look closely; in doubt BLOCK |
+| `lang_xx` | language not allowed | BLOCK |
+| `lang_unknown[:no_speech]` | language cannot be determined | BLOCK |
+| `lang_from_channel` | ok channel, assumed channel language | not blocked for this |
+| `no_subtitles` | no captions | comes with one of the two above |
+| `bad_speech:…` | Halloween/scary words in speech | read the excerpt, drop false positives, else BLOCK |
+| `bulk_upload:N_in_7_days` | ≥ 14 videos in 7 days | likely AI farm → block channel |
+| `new_channel_daily:…` | channel < 1 year, ≥ 1 video/day | likely AI farm → block channel |
+
+## Content categories
+`ytkids.rules` matches titles and adds `cat_<category>`:
+
+| Category | Level | Example keywords |
+|---|---|---|
+| `scary` | severe | zombie, ghost, monster, skeleton, spooky, scary, quái vật, đáng sợ |
+| `violence` | severe | fight, gun, sword, kill, đánh nhau, súng, trừng phạt |
+| `dangerous` (copyable) | severe | prank, troll, dare, edible slime, chơi khăm, nghịch lửa |
+| `elsagate` | severe | ≥ 2 superhero/princess characters in one title |
+| `adult` / teen | severe | crush, dating, girlfriend, hẹn hò, nụ hôn |
+| `halloween` (mild) | moderate | halloween, pumpkin, witch, trick or treat, bí ngô |
+| `distress` | moderate | crying, sick, boo boo, lost mommy, khóc, tiêm, lạc mẹ |
+| `consumerism` | moderate | surprise eggs, toy unboxing, giant candy, mukbang, đập hộp |
+| `bad_behavior` | review | naughty, bad baby, spoiled, stealing, bé hư, nói dối |
+| `brain_rot` | style | skibidi, sigma, rizz, #viral, #trending, #fyp |
+| `toilet_humor` | style | poop, fart, toilet, xì hơi |
+
+- **Severe** → BLOCK the video, counts toward the channel's severe ratio. **Moderate** → BLOCK the
+  video. **Style** → BLOCK the video, counts toward the style ratio. **Review** → Claude reads the
+  title/thumbnail/speech: teaching the child to drop a bad habit PASSES, encouraging it is BLOCKED.
+- Lessons ("not afraid of shots", "crying is not nice", "why do we fart", potty/hand-washing songs)
+  are not counted as distress/behavior/toilet.
+
+### Deliberately NOT matched
+Tested on ~50,000 titles on 2026-12-09, these hit good channels: "challenge/thử thách" (learning
+games of Numberblocks, Tép Còi), "battle" (Battle of the Bands), "kiss" (Bluey, Sesame), "unboxing"
+(Sesame, CBeebies), "jealous" (emotion lessons), ALL-CAPS titles and many emoji (VTV7 KIDS,
+Numberblocks). Claude still checks these by eye.
+
+## Blocking a whole channel
+In order:
+1. **Block at once, no counting:** `bulk_upload`/`new_channel_daily`; the channel's style fails a gate
+   (brain rot, frantic pace/flashing, Shorts spam, Elsagate, other languages, chasing/scaring, unboxing,
+   mostly teen/adult content); ≥ 1 violent/sexual video disguised as a cartoon; or **style ratio**
+   (`style_pct` = `brain_rot`/`toilet_humor` videos / all videos) ≥ 3%.
+2. **Severe ratio** (`severe_pct` = severe-category videos / all videos of the channel; moderate ones
+   do not count):
+   - Fewer than 3 severe videos → ratio not applied (a small channel is not blocked for 1–2 videos).
+   - ≥ 5% → block the channel.
+   - 2% to under 5% → block unless it is an official educational channel.
+   - < 2% → keep the channel, queue its bad videos in the backlog, block ≤ 30 per run.
+3. **From the child's feed:** ≥ 3 blocked videos of one channel in a scan, or ≥ 10 in 7 days
+   (`save_verdicts` returns them as `channels_to_block`).
+
+**Official educational channel** = owned by a branded producer, broadcaster or education organization
+(Sesame Workshop, PBS, BBC/CBeebies, Super Simple, Blue Zoo, British Council, VTV7…); not re-uploads,
+re-dubs or bulk producers.
+
+New videos of `ok` channels in the feed are still judged one by one.
+
+### Numbers when the rule was set (2026-12-09, severe / style)
+Kids TV 6.3% / 10.3% · Kids Tv Vietnam 3.9% / 5.3% · English Tree 2.6% → blocked. Super Simple Songs
+2.9% · TheLearningStation 2.6% · Sesame 2.1% · CBeebies 1.7% · Alphablocks 1.3% · Numberblocks 1.2% ·
+PBS 1.0% · VTV7 KIDS 0.4% → kept (style 0%). Cocomelon (0.7%), BHMEDIA (1.0%), Pinkfong, Bebefinn,
+LiaChaCha blocked by step 1 (style judged by eye). The old rule "> 10 bad videos blocks the channel"
+was dropped: every big educational channel has dozens of seasonal Halloween videos.
+
+## Learning-quality rubric (choosing videos to steer recommendations)
+Based on APPROVE (SRI) and Neumann & Herodotou (2020): 4 criteria, 0–2 points each. Only play videos
+that pass every gate and score ≥ 6/8.
+1. **On learning goal** (`profile.learning_goals`): 2 = exactly what the child is learning; 1 = generally
+   useful; 0 = entertainment only.
+2. **Clear teaching** – names/sounds said clearly, repeated, one concept per video.
+3. **Slow pace** – few cuts, no flashing, calm voice (AAP: avoid fast-paced video); judge from
+   thumbnail, title, channel type and `words_per_min` (< 100 slow, > 160 frantic; songs get leeway).
+4. **Interaction** – read the speech: asks then pauses for the child, invites them to join (sing, point, count).
+
+## Result per video
+`pass` or `block` + a one-line reason in the parent's language (`profile.reply_language`). A pass
+does not need high learning value – it only has to clear every gate; clean, calm entertainment passes.

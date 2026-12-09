@@ -1,0 +1,57 @@
+"""Command line for the same workflow, without MCP (cron, debugging, contributors).
+
+  ytkids init                      create the data folder from examples/
+  ytkids feed FILE_OR_IDS…         pre-check home-feed videos (ids separated by spaces) -> runs/<date>/feed.json
+  ytkids candidates [N]            promotion candidates, N per promote channel
+  ytkids scan UC…                  scan all uploads of channels, print ratios and bad titles
+  ytkids resolve @handle…          channel id from a handle
+  ytkids title "some title"        categories of a title (try keywords quickly)
+  ytkids rules "query"             search the policy
+"""
+import json
+import shutil
+import sys
+from pathlib import Path
+
+from . import config, policy, review, youtube
+from .rules import categories
+
+
+def main(argv=None):
+    args = sys.argv[1:] if argv is None else argv
+    cmd, rest = (args[0], args[1:]) if args else ("help", [])
+    out = lambda obj: print(json.dumps(obj, ensure_ascii=False, indent=1))
+    if cmd == "init":
+        config.DATA.mkdir(parents=True, exist_ok=True)
+        for name in ("profile.json", "channels.json"):
+            if not (config.DATA / name).exists():
+                shutil.copy(config.asset("examples") / name, config.DATA / name)
+        print(f"Data folder: {config.DATA} – edit profile.json, then put your API key in {config.KEY_FILE}")
+    elif cmd == "feed":
+        ids = Path(rest[0]).read_text().split() if len(rest) == 1 and Path(rest[0]).exists() else rest
+        r = review.review_feed(ids)
+        print(f'{len(r["videos"])} new videos, {len(r["new_channels"])} new channels, '
+              f'{r["already_judged"]} already judged, {len(r["deferred"])} deferred -> {config.run_dir() / "feed.json"}')
+    elif cmd == "candidates":
+        r = review.candidates(int(rest[0]) if rest else 4)
+        print(f"{len(r)} candidates -> {config.run_dir() / 'candidates.json'}")
+    elif cmd == "scan":
+        for cid in rest:
+            r = review.channel_report(cid, max_bad=10_000)
+            print(f'\n## {cid}: {r["videos"]} videos, {r["age_days"]} days old | severe {r["severe_count"]} '
+                  f'({r["severe_pct"]}%) | style {r["style_count"]} ({r["style_pct"]}%) | {r["by_category"]} {r["flags"]}')
+            for b in r["bad"]:
+                print(f'- [{", ".join(b["categories"]) or "halloween"}] {b["title"]}  https://youtu.be/{b["id"]}')
+    elif cmd == "resolve":
+        out({h: youtube.resolve(h) for h in rest})
+    elif cmd == "title":
+        out(categories(" ".join(rest)))
+    elif cmd == "rules":
+        for m in policy.search(" ".join(rest))["matches"]:
+            print(m["text"], "\n")
+    else:
+        print(__doc__)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,20 @@
+{
+ "child_name": "Bé",
+ "age_months": 30,
+ "languages": [
+  "vi",
+  "en"
+ ],
+ "reply_language": "vi",
+ "youtube_kids_hl": "vi",
+ "learning_goals": [
+  "bảng chữ cái",
+  "đếm 1–20",
+  "màu sắc, hình khối, con vật"
+ ],
+ "notes": "",
+ "review_page": {
+  "artifact_slug": "",
+  "url": ""
+ }
+}

@@ -1,0 +1,22 @@
+# Private family data never belongs in the repo (it lives in $YTKIDS_DATA, default ~/.local/share/ytkids).
+# These patterns are a safety net in case someone points YTKIDS_DATA inside the checkout.
+data/
+runs/
+profile.json
+!examples/profile.json
+blocked.json
+backlog.json
+picks.json
+feed*.json
+candidates.json
+cand_thumbs/
+.env
+*.key
+
+# Python / uv
+.venv/
+__pycache__/
+*.egg-info/
+build/
+dist/
+.DS_Store

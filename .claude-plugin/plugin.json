@@ -1,0 +1,37 @@
+{
+  "name": "youtube-kids-review",
+  "version": "0.1.0",
+  "description": "Daily review of a child's YouTube Kids home feed: pre-checks videos against a family policy, blocks bad videos/channels through Claude in Chrome, and steers recommendations with good videos. Bilingual (English/Vietnamese).",
+  "author": {
+    "name": "youtube-kids-review contributors"
+  },
+  "license": "MIT",
+  "keywords": [
+    "youtube-kids",
+    "parental-control",
+    "mcp",
+    "vietnamese"
+  ],
+  "network": {
+    "hosts": [
+      "www.googleapis.com",
+      "www.youtube.com",
+      "i.ytimg.com",
+      "www.youtubekids.com"
+    ]
+  },
+  "mcpServers": {
+    "youtube-kids": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--quiet",
+        "--directory",
+        "${CLAUDE_PLUGIN_ROOT}",
+        "--extra",
+        "mcp",
+        "ytkids-mcp"
+      ]
+    }
+  }
+}

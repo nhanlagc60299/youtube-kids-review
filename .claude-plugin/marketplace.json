@@ -1,0 +1,14 @@
+{
+  "name": "youtube-kids-review",
+  "owner": {
+    "name": "youtube-kids-review contributors"
+  },
+  "plugins": [
+    {
+      "name": "youtube-kids-review",
+      "source": "./",
+      "description": "Daily review of a child's YouTube Kids home feed with a family policy (skill + MCP server)."
+    }
+  ],
+  "description": "YouTube Kids review for parents: a skill and MCP server that check a child's home feed against a family policy."
+}
