@@ -32,7 +32,7 @@ Thư mục dữ liệu riêng ($YTKIDS_DATA, mặc định ~/.local/share/ytkids
 
 Đo trên dữ liệu thật, câu trả lời gọn của các tool giảm 85–95% lượng chữ Claude phải đọc mỗi bước
 (38 video ứng viên: 84 nghìn → 13 nghìn ký tự; backlog: 99 nghìn → 4,5 nghìn; tiêu chí: 8,7 nghìn →
-1,3 nghìn mỗi mục). Xem [docs/vi/mcp-tools.md](docs/vi/mcp-tools.md).
+1,3 nghìn mỗi mục). Xem [docs/vi/mcp-tools.md](docs/vi/mcp-tools.md). Chế độ chỉ nội dung được duyệt: [docs/vi/approval-mode.md](docs/vi/approval-mode.md).
 
 ## Cài đặt
 

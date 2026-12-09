@@ -85,7 +85,7 @@ xem nội dung xấu. Phụ huynh luôn gỡ chặn được. Các trường h�
 | `distress` giật gân cảm xúc | vừa | khóc, bị ốm, tiêm, lạc mẹ, bị bỏ rơi, sick, boo boo |
 | `consumerism` tiêu dùng | vừa | đập hộp, trứng bất ngờ, kẹo khổng lồ, surprise eggs, mukbang |
 | `bad_behavior` hành vi xấu | xem | bé hư, ăn vạ, nói dối, ăn trộm, naughty, bad baby |
-| `vlog` | phong cách | vlog, review đồ chơi, toys review, một ngày của…, thử thách 24h |
+| `vlog` | phong cách | vlog, review đồ chơi, toys review, thử thách 24h |
 | `brain_rot` | phong cách | skibidi, sigma, rizz, #viral, #trending, #fyp |
 | `toilet_humor` vệ sinh câu cười | phong cách | poop, fart, xì hơi, đi ị, toilet |
 

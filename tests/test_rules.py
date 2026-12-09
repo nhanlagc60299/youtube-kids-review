@@ -57,7 +57,7 @@ class Rules(unittest.TestCase):
                         ("123 TA CÙNG ĐẾM | SỐ 2", []), ("Bé đánh răng", []), ("Swordfish Song", []), ("Siêu Nhân Gao Tập 5", ["superhero"]),
                         ("PAW Patrol: The Movie | Official Trailer", ["trailer"]), ("Super Why! Full Episode", []),
                         ("Truck Trailer Song for Kids", []), ("Super Simple Songs", []), ("Vlog đi chơi cùng bố #vlog", ["vlog"]),
-                        ("AnAn ToysReview TV", ["vlog"]), ("Bedtime Routine Song", [])):
+                        ("AnAn ToysReview TV", ["vlog"]), ("Chào buổi sáng nào! | Một ngày của Cá Mập con", []), ("Bedtime Routine Song", [])):
             self.assertEqual(categories(t), want, t)
 
     def test_risk_stats(self):

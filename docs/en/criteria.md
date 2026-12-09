@@ -84,7 +84,7 @@ shows the child something bad. Parents can always unblock. All of these are BLOC
 | `distress` | moderate | crying, sick, boo boo, lost mommy, khóc, tiêm, lạc mẹ |
 | `consumerism` | moderate | surprise eggs, toy unboxing, giant candy, mukbang, đập hộp |
 | `bad_behavior` | review | naughty, bad baby, spoiled, stealing, bé hư, nói dối |
-| `vlog` | style | vlog, toy review, "a day of…", 24h challenge |
+| `vlog` | style | vlog, toy review, 24h challenge |
 | `brain_rot` | style | skibidi, sigma, rizz, #viral, #trending, #fyp |
 | `toilet_humor` | style | poop, fart, toilet, xì hơi |
 

@@ -32,7 +32,7 @@ Private data folder ($YTKIDS_DATA, default ~/.local/share/ytkids) – never in t
 
 Measured on real data, the compact tool answers cut what Claude reads per step by 85–95%
 (38 candidates: 84 k → 13 k characters; backlog: 99 k → 4.5 k; policy: 8.7 k → 1.3 k per section).
-See [docs/en/mcp-tools.md](docs/en/mcp-tools.md).
+See [docs/en/mcp-tools.md](docs/en/mcp-tools.md). Approved-content mode: [docs/en/approval-mode.md](docs/en/approval-mode.md).
 
 ## Setup
 

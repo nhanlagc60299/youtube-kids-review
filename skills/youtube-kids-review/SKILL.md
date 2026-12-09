@@ -16,6 +16,9 @@ return compact answers on purpose: do not read the data files directly, ask the 
 - `search_rules(query)` – the policy, one section at a time. Look up a flag or topic when you need it
   (e.g. "lang_unknown", "whole channel", "quality rubric"); don't guess rules.
 - Browser steps: [references/blocking.md](references/blocking.md).
+- If `profile.content_mode` is `"approved"` (parent-approved content only): nothing is blocked; approve vetted
+  videos one by one in the Android app instead – read [references/approving.md](references/approving.md) first.
+  Never approve a collection or a channel.
 
 ## Permissions
 The parent grants standing permission for this workflow: open Chrome (Claude in Chrome, signed in to
@@ -60,6 +63,12 @@ between unblock-all and re-blocking; if forced to, list what is exposed in the r
 Order: page channels `pending` → page videos `pending` → `blocking_queue(30)`. Block each as in
 references/blocking.md, verify "can't play", then `mark_blocked([...])` (`not_on_youtube_kids: true`
 when it was never playable) and set the page decision `blocked`.
+
+**Re-scan after blocking.** YouTube Kids refills every blocked tile at once with videos nobody has judged
+(seen 10/12/2026: adult vlogs and love-song covers right after a run). After each blocking round, reopen
+the home page and repeat steps 1, 2 and 4 until every id on it is already judged – at most 5 rounds; report
+what is left if you stop there. Never end a run on a blocking round. The phone app can still show videos the
+web home page does not list, so say "web home page clean", not "everything clean".
 
 ### 5. Steer recommendations with good videos
 1. `promotion_candidates(4)`. Score each with `search_rules("quality rubric")`, reading title, flags,

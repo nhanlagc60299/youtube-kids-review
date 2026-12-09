@@ -38,7 +38,7 @@ CATEGORIES = {
                             r"movie clip|phim chiếu rạp|\bra rạp\b|in theaters"),
     "bad_behavior": ("review", r"bé hư|ăn vạ|nói dối|ăn trộm|\bnaughty|bad baby|\bspoiled|\blying\b|\bstealing\b"),
     # Parent's choice 10/12/2026: vlog channels (family vlogs, kid influencers, toy reviews) are blocked whole.
-    "vlog": ("style", r"(?<![a-z])vlogs?\b|review đồ chơi|toys? ?review|một ngày (của|làm)|thử thách 24 ?(h|giờ)|"
+    "vlog": ("style", r"(?<![a-z])vlogs?\b|review đồ chơi|toys? ?review|thử thách 24 ?(h|giờ)|"
                       r"24 ?h(ours)? challenge"),
     "brain_rot": ("style", r"skibidi|\bsigma\b|\brizz\b|gyatt|#viral|#trending|#fyp"),
     "toilet_humor": ("style", r"\bpoop|\bpee\b|\bfart|xì hơi|đi ị|\btoilet\b|\bbutt\b"),
