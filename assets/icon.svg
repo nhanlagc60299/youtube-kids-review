@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100">
+  <!-- Shield = protection, play button = video, green check = reviewed. Yellow, not red: avoid looking like the YouTube logo. Palette of review-page/index.html. -->
+  <rect width="100" height="100" rx="22" fill="#fff7e9"/>
+  <path d="M15,19.9 Q47,9.6 79,19.9 L79,49.5 Q77.7,76.2 47,88 Q16.3,76.2 15,49.5 Z" fill="#b57d00" transform="translate(1,2)"/>
+  <path d="M15,19.9 Q47,9.6 79,19.9 L79,49.5 Q77.7,76.2 47,88 Q16.3,76.2 15,49.5 Z" fill="#f4b41a"/>
+  <path d="M38.5,34 L38.5,62 L62,48 Z" fill="#2b2118" stroke="#2b2118" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="74" cy="74" r="17.2" fill="#fff7e9"/>
+  <circle cx="74" cy="74" r="15" fill="#2f9a4a"/>
+  <polyline points="67,74.5 72,79.5 81.5,69" fill="none" stroke="#fff" stroke-width="3.6"
+            stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
