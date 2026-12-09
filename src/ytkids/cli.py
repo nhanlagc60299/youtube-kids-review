@@ -7,6 +7,7 @@
   ytkids resolve @handle…          channel id from a handle
   ytkids title "some title"        categories of a title (try keywords quickly)
   ytkids rules "query"             search the policy
+  ytkids index                     vet the uploads of all ok channels on the web (run before approve)
   ytkids approve [N]               approved-content mode: vet and approve up to N videos in the Android app
 """
 import json
@@ -50,6 +51,8 @@ def main(argv=None):
     elif cmd == "rules":
         for m in policy.search(" ".join(rest))["matches"]:
             print(m["text"], "\n")
+    elif cmd == "index":
+        print(f"{len(approve.build_index())} distinct titles indexed")
     elif cmd == "approve":
         st = approve.run(int(rest[0]) if rest else 100)
         print(f'approved {st["approved"]}; tiles judged {len(st["tiles"])}')

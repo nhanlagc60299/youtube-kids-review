@@ -4,6 +4,7 @@ approve the good ones, one video at a time. Reads the screen as text (uiautomato
 Environment: YTKIDS_ADB (path to adb, default "adb"), YTKIDS_ADB_SERIAL (default 127.0.0.1:6610),
 YTKIDS_ADB_PORT (adb server port, optional). The parent signs in and opens "Parent approval mode" first.
 """
+import html
 import json
 import os
 import re
@@ -11,8 +12,10 @@ import subprocess
 import time
 import xml.etree.ElementTree as ET
 
-from . import config, review
-from .rules import categories, is_bad
+from concurrent.futures import ThreadPoolExecutor
+
+from . import config, review, youtube
+from .rules import categories, flags as video_flags, is_bad
 
 MAX_MINUTES = 25
 # Not approved from the browse tabs: seasonal/horror words, toy/prank/clickbait formats, hashtags, music videos.
@@ -93,14 +96,73 @@ class Phone:
         self.run("shell", "uiautomator", "dump", "/sdcard/ui.xml")
         return parse_tiles(self.run("exec-out", "cat", "/sdcard/ui.xml"))
 
+    @property
+    def scale(self):
+        """Screen width / 1600: the layout constants below were measured at 1600x900; BlueStacks may be 1920x1080
+        (fullscreen) and a tap at the wrong scale opens a video instead of a tab."""
+        if not hasattr(self, "_scale"):
+            m = re.search(r"(\d+)x(\d+)", self.run("shell", "wm", "size"))
+            self._scale = int(m.group(1)) / 1600 if m else 1
+        return self._scale
+
     def tap(self, x, y):
-        self.run("shell", "input", "tap", str(x), str(y))
+        self.run("shell", "input", "tap", str(round(x * self.scale)), str(round(y * self.scale)))
 
     def swipe(self, x1, y1, x2, y2, ms=400):
-        self.run("shell", "input", "swipe", *map(str, (x1, y1, x2, y2, ms)))
+        self.run("shell", "input", "swipe", *(str(round(v * self.scale)) for v in (x1, y1, x2, y2)), str(ms))
 
     def clean(self):
         self.run("shell", "rm", "-f", "/sdcard/ui.xml")
+
+
+def key(title):
+    """Match key of a title as the app shows it vs as the API returns it."""
+    return re.sub(r"\W+", " ", html.unescape(title).lower()).strip()[:40]
+
+
+def build_index(channel_ids=None, per_channel=1000, workers=6, log=print):
+    """Vet videos on the web ahead of time, so the app only needs a lookup. For every `ok` channel, list its
+    uploads through the API (cheap, no captions) and keep videos that pass the title screen, are made for kids,
+    1–25 min, and raise no flag. -> {key: [[seconds, video_id, channel], ...]} saved to <data>/approve_index.json."""
+    allowed = config.languages()
+    chans = [c for c in review.channels() if c["status"] == "ok" and (not channel_ids or c["id"] in channel_ids)]
+
+    def one(c):
+        ups = youtube.uploads(c["id"])[:per_channel]
+        keep = []
+        for v in youtube.videos([u[0] for u in ups]):
+            sn, sec = v["snippet"], youtube.seconds(v["contentDetails"]["duration"])
+            if not 60 <= sec <= MAX_MINUTES * 60 or not v["status"].get("madeForKids"):
+                continue
+            if title_screen(sn["title"], f"{sec // 60}:{sec % 60:02d}") or [f for f in video_flags(v, allowed) if f not in LONG_FLAGS]:
+                continue
+            keep.append((key(sn["title"]), sec, v["id"], c["name"]))
+        log(f'{c["name"]}: {len(keep)} usable of {len(ups)}')
+        return keep
+
+    index = config.load("approve_index.json", {})  # merge: a run cut short by the daily API quota keeps earlier work
+    with ThreadPoolExecutor(workers) as pool:
+        for keep in pool.map(lambda c: _safe(one, c, log), chans):
+            for k, sec, vid, name in keep:
+                if [sec, vid, name] not in index.setdefault(k, []):
+                    index[k].append([sec, vid, name])
+    config.save("approve_index.json", index)
+    return index
+
+
+def _safe(fn, c, log):
+    try:
+        return fn(c)
+    except Exception as e:  # one broken channel must not stop the rest (HTTP 403 = daily API quota used up)
+        log(f'{c["name"]}: skipped ({type(e).__name__} {getattr(e, "code", "")})')
+        return []
+
+
+def lookup(index, title, dur):
+    """Index hit for a tile (same title start and length within 2 s) -> [sec, id, channel] or None."""
+    for sec, vid, name in index.get(key(title), []):
+        if abs(sec - minutes(dur) * 60) <= 2:
+            return [sec, vid, name]
 
 
 def resolve(title, dur):
@@ -137,12 +199,15 @@ def vet(title, dur, channels):
     return ok, why
 
 
-def run(target=100, rounds=3, scrolls=10, log=print):
-    """Walk the tabs, vet every new tile, approve the good ones until `target` are approved."""
+def run(target=100, rounds=3, scrolls=10, slow_vet=False, log=print):
+    """Walk the tabs and approve every tile found in the web-vetted index (build_index) until `target` are
+    approved. Tiles not in the index are skipped, or vetted one by one if slow_vet (about a minute each)."""
     phone = Phone()
+    index = config.load("approve_index.json", {})
     path = config.run_dir() / "approve_cache.json"
     state = config.load(path.relative_to(config.DATA).as_posix(), {"tiles": {}, "channels": {}, "approved": 0})
     save = lambda: config.save(path.relative_to(config.DATA).as_posix(), state)
+    phone.run("shell", "input", "keyevent", "KEYCODE_BACK")  # leave a video left open by an earlier misfire
     for _ in range(rounds):
         for tab, x in TABS.items():
             if state["approved"] >= target:
@@ -155,14 +220,17 @@ def run(target=100, rounds=3, scrolls=10, log=print):
                 phone.swipe(800, 250, 800, 650, 300)
             for _ in range(scrolls):
                 for t in phone.tiles():
-                    if t["title"] not in state["tiles"] and not t["approved"]:
-                        state["tiles"][t["title"]] = list(vet(t["title"], t["dur"], state["channels"]))
+                    if state["tiles"].get(t["title"], [False, "not in index"])[1] != "not in index" or t["approved"]:
+                        continue  # misses are looked up again: the index grows between runs
+                    hit = lookup(index, t["title"], t["dur"])
+                    state["tiles"][t["title"]] = [True, "indexed " + hit[2]] if hit else \
+                        list(vet(t["title"], t["dur"], state["channels"])) if slow_vet else [False, "not in index"]
                 save()
                 for t in phone.tiles():  # screen unchanged by vetting; read again for fresh bounds
                     verdict = state["tiles"].get(t["title"])
                     if t["approved"] or not verdict or not verdict[0] or not t["bounds"]:
                         continue
-                    x1, y1, x2, y2 = t["bounds"]
+                    x1, y1, x2, y2 = (v / phone.scale for v in t["bounds"])
                     if y2 > TILE_Y_MAX or y1 < TILE_Y_MIN:
                         continue
                     phone.tap((x1 + x2) // 2, (y1 + y2) // 2)

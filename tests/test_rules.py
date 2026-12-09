@@ -157,3 +157,10 @@ class Approve(unittest.TestCase):
         self.assertFalse(approve.decide(v(["lang_unknown"], "new"), {"ok": True})[0])
         self.assertTrue(approve.channel_ok({"flags": [], "style_pct": 0.9, "severe_pct": 1.4}))
         self.assertFalse(approve.channel_ok({"flags": [], "style_pct": 0, "severe_pct": 5.2}))
+
+    def test_index_lookup(self):
+        self.assertEqual(approve.key("Bé &amp; Mẹ | Học  đếm!"), "bé mẹ học đếm")
+        idx = {approve.key("Bé học đếm số 1-10"): [[182, "abc", "Kênh"]]}
+        self.assertEqual(approve.lookup(idx, "Bé học đếm số 1-10", "3:03"), [182, "abc", "Kênh"])
+        self.assertIsNone(approve.lookup(idx, "Bé học đếm số 1-10", "4:00"))
+        self.assertIsNone(approve.lookup(idx, "Khác", "3:02"))
