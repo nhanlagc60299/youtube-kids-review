@@ -27,6 +27,17 @@ Useful labels: `Approve video` (the "+" on a tile), `Approve collection` (**do n
 3. Re-read the screen and confirm the tile now shows as approved. Then `record_picks`.
 4. Delete `/sdcard/ui.xml` and `/sdcard/s.png` when done.
 
+## Lessons (10/12/2026, first real run)
+- **The feed reshuffles on every open.** A list of "videos to approve" made earlier is useless; vet the tiles
+  on screen and approve them in the same pass (`ytkids approve N` does exactly that).
+- **Tiles show a title and a length only** – no channel, no id. Resolve each tile with a `yt-dlp` search
+  (no API quota), matching title start and duration, then run `review_feed` on the id.
+- **The yield is low**: of ~70 tiles collected only ~40% survived the title screen and ~20% the full vet
+  (long toy videos, Halloween, brand-new mass channels, no-speech clips). Plan for it; never fill a quota
+  with unvetted tiles.
+- Browse tabs offer a few dozen tiles per round. A target of 100 needs many rounds, or a working Search.
+- Approved tiles turn pink with "Video Approved"; check this label instead of trusting the tap.
+
 ## Known problems
 - Search can answer "No videos found" for everything (seen 10/12/2026 in BlueStacks, while the browse
   tabs still loaded). Retry once; if it persists, stop and report – do not approve unvetted tiles instead.

@@ -7,13 +7,14 @@
   ytkids resolve @handle…          channel id from a handle
   ytkids title "some title"        categories of a title (try keywords quickly)
   ytkids rules "query"             search the policy
+  ytkids approve [N]               approved-content mode: vet and approve up to N videos in the Android app
 """
 import json
 import shutil
 import sys
 from pathlib import Path
 
-from . import config, policy, review, youtube
+from . import approve, config, policy, review, youtube
 from .rules import categories
 
 
@@ -49,6 +50,9 @@ def main(argv=None):
     elif cmd == "rules":
         for m in policy.search(" ".join(rest))["matches"]:
             print(m["text"], "\n")
+    elif cmd == "approve":
+        st = approve.run(int(rest[0]) if rest else 100)
+        print(f'approved {st["approved"]}; tiles judged {len(st["tiles"])}')
     else:
         print(__doc__)
 

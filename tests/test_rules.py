@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from ytkids import config, policy, review
+from ytkids import approve, config, policy, review
 from ytkids.language import lang_check, sentence_lang, sentences
 from ytkids.rules import BAD_TITLE, categories, chapters, flags, risk_stats
 from ytkids.transcript import parse_cues
@@ -128,3 +128,32 @@ class DataFolder(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Approve(unittest.TestCase):
+    XML = ('<hierarchy><node content-desc="Approve video" text="" bounds="[487,25][527,65]"/>'
+           '<node content-desc="" text="3:02" bounds="[0,0][1,1]"/><node content-desc="" text="Bé học đếm" bounds="[0,0][1,1]"/>'
+           '<node content-desc="Video Approved" text=""/><node text="7:45"/><node text="Boggle Boggle"/>'
+           '<node text="Home"/></hierarchy>')
+
+    def test_parse_tiles(self):
+        t = approve.parse_tiles(self.XML)
+        self.assertEqual([(x["title"], x["dur"], x["approved"]) for x in t],
+                         [("Bé học đếm", "3:02", False), ("Boggle Boggle", "7:45", True)])
+        self.assertEqual(t[0]["bounds"], [487, 25, 527, 65])
+
+    def test_minutes_and_title_screen(self):
+        self.assertAlmostEqual(approve.minutes("1:02:03"), 62.05, 2)
+        self.assertEqual(approve.title_screen("Numberblocks One", "40:00"), "longer than 25 minutes")
+        self.assertEqual(approve.title_screen("Halloween song", "3:00"), "title")
+        self.assertIsNone(approve.title_screen("Dạy bé học con vật", "3:58"))
+
+    def test_decide(self):
+        v = lambda flags, status, title="Numberblocks – All the Sums": {"flags": flags, "channel_status": status, "title": title}
+        self.assertEqual(approve.decide(v([], "ok"), None), (True, "pass"))
+        self.assertTrue(approve.decide(v(["over_20_min"], "ok"), None)[0])  # learning video on a good channel
+        self.assertFalse(approve.decide(v(["over_20_min"], "ok", "Cartoon marathon"), None)[0])
+        self.assertFalse(approve.decide(v([], "block"), None)[0])
+        self.assertFalse(approve.decide(v(["lang_unknown"], "new"), {"ok": True})[0])
+        self.assertTrue(approve.channel_ok({"flags": [], "style_pct": 0.9, "severe_pct": 1.4}))
+        self.assertFalse(approve.channel_ok({"flags": [], "style_pct": 0, "severe_pct": 5.2}))
