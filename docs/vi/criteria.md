@@ -12,7 +12,9 @@ xem nội dung xấu. Phụ huynh luôn gỡ chặn được. Các trường h�
 - Không chắc qua được cổng nào bên dưới (kể cả chỉ nghi ngờ từ ảnh bìa).
 - Livestream (không soi trước được).
 - Dài hơn 20 phút, TRỪ kênh giáo dục chính chủ (Ms Rachel, Numberblocks… đăng tổng hợp dài là bình
-  thường, nhưng vẫn soi ảnh bìa/tiêu đề).
+  thường, nhưng vẫn soi ảnh bìa/tiêu đề) và **video học tập** (dạy chữ cái, ghép vần, dấu thanh, đếm
+  số, phonics…) ở mọi kênh: dạy trẻ phải đọc chậm, lặp nhiều nên video dài là bình thường. Video học
+  tập vẫn phải qua mọi cổng bên dưới.
 - Kênh giả mạo/fan: tên giống kênh chính hãng (Numberblocks Reverse, ASMR, giọng AI).
 - Không đủ thông tin (mô tả trống, tiêu đề mơ hồ).
 - Người thật hoá trang có thể làm trẻ 2 tuổi sợ (Grinch…).
@@ -23,16 +25,20 @@ xem nội dung xấu. Phụ huynh luôn gỡ chặn được. Các trường h�
 2. **Không giật gân, rùng rợn:** ma, quái vật, zombie, máu, tai nạn, bắt cóc, khóc thét, hù doạ,
    tiêu đề VIẾT HOA/!!!/😱, ảnh bìa mặt hoảng sợ hoặc biểu cảm cường điệu.
 3. **Không brain rot:** Skibidi, meme/nhân vật AI vô nghĩa (Italian brainrot…), cắt cảnh liên tục,
-   âm thanh chói, màu nhấp nháy, nội dung lặp vô nghĩa, video AI tạo hàng loạt không có nội dung học.
+   âm thanh chói, màu nhấp nháy, nội dung lặp vô nghĩa (lặp để dạy – đọc đi đọc lại một chữ, một âm, một số – KHÔNG tính là
+   brain rot), video AI tạo hàng loạt không có nội dung học.
 4. **Thuần phong mỹ tục:** không hôn/yêu đương, không hỗn với người lớn, không hài vệ sinh/bẩn thỉu,
    không nói tục.
 5. **An toàn:** không bạo lực/đánh nhau, không chơi khăm, không hành vi nguy hiểm dễ bắt chước (leo
    trèo, nghịch lửa, nuốt đồ vật, tiêm chích giả).
 6. **Không Elsagate:** siêu anh hùng/công chúa/nhân vật nổi tiếng bị chế lại, người lớn hoá trang
    trong tình huống lạ.
-7. **Không thương mại:** đập hộp đồ chơi, quảng cáo, khoe đồ.
+7. **Không thương mại:** đập hộp đồ chơi, quảng cáo, khoe đồ, **trailer/teaser/clip quảng bá phim**.
 8. **Không Halloween:** mọi video Halloween, kể cả loại vui: bí ngô khắc mặt, hoá trang, trick or
    treat, ma/phù thuỷ/bộ xương/zombie, "Lễ hội ma".
+9. **Không siêu nhân:** mọi video siêu nhân/siêu anh hùng (Người Nhện, Siêu Nhân Gao, Power Rangers,
+   Ultraman, PJ Masks…), kể cả bản chính chủ, không chỉ bản chế lại. Nhìn cả ảnh bìa: nhân vật đeo mặt
+   nạ, mặc áo choàng siêu anh hùng → CHẶN.
 
 ## Kiểm tra ngôn ngữ
 - Tiêu đề/tags có chữ viết hoặc từ đặc trưng của ngôn ngữ khác (Hindi, Thái, Hàn, Nhật, Trung, Ả Rập,
@@ -52,8 +58,8 @@ xem nội dung xấu. Phụ huynh luôn gỡ chặn được. Các trường h�
 | `bad_chapter:…` | mục lục chương có đoạn Halloween/rùng rợn | CHẶN (kể cả kênh chính chủ) |
 | `cat_<nhóm>` | tiêu đề thuộc một nhóm nội dung (bảng bên dưới) | theo mức của nhóm |
 | `livestream` | đang/sắp phát trực tiếp | CHẶN |
-| `over_20_min` | dài hơn 20 phút | CHẶN trừ kênh chính chủ |
-| `long_no_chapters` | > 20 phút, không mục lục | kênh chính chủ: soi kỹ ảnh bìa/tiêu đề |
+| `over_20_min` | dài hơn 20 phút | CHẶN trừ kênh chính chủ và video học tập |
+| `long_no_chapters` | > 20 phút, không mục lục | kênh chính chủ / video học tập: soi kỹ ảnh bìa/tiêu đề |
 | `not_made_for_kids` | không đánh dấu cho trẻ em | soi kỹ; phân vân thì CHẶN |
 | `lang_xx` | ngôn ngữ ngoài danh sách được phép | CHẶN |
 | `lang_unknown[:no_speech]` | không xác định được ngôn ngữ | CHẶN |
@@ -73,10 +79,13 @@ xem nội dung xấu. Phụ huynh luôn gỡ chặn được. Các trường h�
 | `dangerous` nguy hiểm dễ bắt chước | nặng | chơi khăm, troll, nghịch lửa, prank, dare, slime ăn được |
 | `elsagate` | nặng | ≥ 2 nhân vật siêu anh hùng/công chúa trong 1 tiêu đề |
 | `adult` người lớn/tuổi teen | nặng | crush, hẹn hò, bạn gái, nụ hôn, girlfriend, dating |
+| `superhero` siêu nhân | vừa | siêu nhân, người nhện, superman, batman, superhero, power rangers, ultraman, pj masks |
+| `trailer` trailer phim | vừa | trailer, teaser, sneak peek, official clip, phim chiếu rạp |
 | `halloween` Halloween nhẹ | vừa | halloween, bí ngô, phù thuỷ, trick or treat |
 | `distress` giật gân cảm xúc | vừa | khóc, bị ốm, tiêm, lạc mẹ, bị bỏ rơi, sick, boo boo |
 | `consumerism` tiêu dùng | vừa | đập hộp, trứng bất ngờ, kẹo khổng lồ, surprise eggs, mukbang |
 | `bad_behavior` hành vi xấu | xem | bé hư, ăn vạ, nói dối, ăn trộm, naughty, bad baby |
+| `vlog` | phong cách | vlog, review đồ chơi, toys review, một ngày của…, thử thách 24h |
 | `brain_rot` | phong cách | skibidi, sigma, rizz, #viral, #trending, #fyp |
 | `toilet_humor` vệ sinh câu cười | phong cách | poop, fart, xì hơi, đi ị, toilet |
 
@@ -96,8 +105,9 @@ Numberblocks). Claude vẫn soi bằng mắt.
 Xét lần lượt:
 1. **Chặn ngay, không đếm:** cờ `bulk_upload`/`new_channel_daily`; phong cách kênh trượt cổng (brain
    rot, nhịp dồn dập/nhấp nháy, Shorts dồn dập, Elsagate, ngôn ngữ khác, rượt đuổi/hù doạ, đập hộp,
+   **kênh vlog** (vlog gia đình, bé ngôi sao/influencer, review đồ chơi – người thật quay đời sống),
    phần lớn nội dung tuổi teen/người lớn); ≥ 1 video bạo lực/tình dục trá hình hoạt hình thiếu nhi;
-   hoặc **tỉ lệ phong cách** (`style_pct` = video `brain_rot`/`toilet_humor` / tổng video) ≥ 3%.
+   hoặc **tỉ lệ phong cách** (`style_pct` = video `brain_rot`/`toilet_humor`/`vlog` / tổng video) ≥ 3%.
 2. **Tỉ lệ nặng** (`severe_pct` = video thuộc nhóm nặng / tổng video của kênh; nhóm vừa không tính):
    - Dưới 3 video nặng → không áp tỉ lệ (kênh nhỏ không bị chặn vì 1–2 video).
    - ≥ 5% → chặn kênh.

@@ -12,7 +12,9 @@ shows the child something bad. Parents can always unblock. All of these are BLOC
 - Not sure a video passes every gate below (even a suspicion from the thumbnail).
 - Livestreams (cannot be checked in advance).
 - Longer than 20 minutes, EXCEPT official educational channels (Ms Rachel, Numberblocks… post long
-  compilations normally – still check thumbnail and title).
+  compilations normally – still check thumbnail and title) and **learning videos** (teaching letters,
+  syllables, tone marks, counting, phonics…) on any channel: teaching small children means reading
+  slowly and repeating a lot, so long videos are normal. Learning videos must still pass every gate.
 - Fake/fan channels named like official ones (Numberblocks Reverse, ASMR, AI voice).
 - Not enough information (empty description, vague title).
 - Real people in costumes that can scare a 2-year-old (the Grinch…).
@@ -23,15 +25,18 @@ shows the child something bad. Parents can always unblock. All of these are BLOC
 2. **No sensational or creepy content:** ghosts, monsters, zombies, blood, accidents, kidnapping,
    screaming, scaring; ALL-CAPS/!!!/😱 titles, terrified or exaggerated faces on thumbnails.
 3. **No brain rot:** Skibidi, meaningless AI memes/characters (Italian brainrot…), constant cuts,
-   harsh sound, flashing colors, pointless repetition, bulk AI videos with no learning content.
+   harsh sound, flashing colors, pointless repetition (repetition to teach – saying a letter, sound or number again and again – is
+   NOT brain rot), bulk AI videos with no learning content.
 4. **Good manners and family values:** no kissing/romance, no rudeness to adults, no toilet humor,
    no swearing.
 5. **Safety:** no violence/fighting, no pranks, no dangerous behavior a child can copy (climbing,
    playing with fire, swallowing objects, fake injections).
 6. **No Elsagate:** remixed superheroes/princesses/famous characters, adults in costume in odd situations.
-7. **No commercial content:** toy unboxing, ads, showing off stuff.
+7. **No commercial content:** toy unboxing, ads, showing off stuff, **movie trailers/teasers/promo clips**.
 8. **No Halloween:** every Halloween video, even the fun ones: carved pumpkins, costumes, trick or
    treat, ghosts/witches/skeletons/zombies.
+9. **No superheroes:** every superhero video (Spider-Man, Power Rangers, Ultraman, PJ Masks…), even
+   from official channels, not only spoofs. Check the thumbnail too: masked or caped heroes → BLOCK.
 
 ## Language check
 - Title/tags with the script or marker words of another language (Hindi, Thai, Korean, Japanese,
@@ -52,8 +57,8 @@ shows the child something bad. Parents can always unblock. All of these are BLOC
 | `bad_chapter:…` | a chapter title is Halloween/scary | BLOCK (even official channels) |
 | `cat_<category>` | the title matches a content category (table below) | by the category's level |
 | `livestream` | live or upcoming | BLOCK |
-| `over_20_min` | longer than 20 minutes | BLOCK unless official channel |
-| `long_no_chapters` | > 20 min, no chapters | official channel: check thumbnail/title closely |
+| `over_20_min` | longer than 20 minutes | BLOCK unless official channel or learning video |
+| `long_no_chapters` | > 20 min, no chapters | official channel / learning video: check thumbnail/title closely |
 | `not_made_for_kids` | not marked made for kids | look closely; in doubt BLOCK |
 | `lang_xx` | language not allowed | BLOCK |
 | `lang_unknown[:no_speech]` | language cannot be determined | BLOCK |
@@ -73,10 +78,13 @@ shows the child something bad. Parents can always unblock. All of these are BLOC
 | `dangerous` (copyable) | severe | prank, troll, dare, edible slime, chơi khăm, nghịch lửa |
 | `elsagate` | severe | ≥ 2 superhero/princess characters in one title |
 | `adult` / teen | severe | crush, dating, girlfriend, hẹn hò, nụ hôn |
+| `superhero` | moderate | spider-man, superman, batman, superhero, siêu nhân, power rangers, ultraman, pj masks |
+| `trailer` (movie promo) | moderate | trailer, teaser, sneak peek, official clip, phim chiếu rạp |
 | `halloween` (mild) | moderate | halloween, pumpkin, witch, trick or treat, bí ngô |
 | `distress` | moderate | crying, sick, boo boo, lost mommy, khóc, tiêm, lạc mẹ |
 | `consumerism` | moderate | surprise eggs, toy unboxing, giant candy, mukbang, đập hộp |
 | `bad_behavior` | review | naughty, bad baby, spoiled, stealing, bé hư, nói dối |
+| `vlog` | style | vlog, toy review, "a day of…", 24h challenge |
 | `brain_rot` | style | skibidi, sigma, rizz, #viral, #trending, #fyp |
 | `toilet_humor` | style | poop, fart, toilet, xì hơi |
 
@@ -96,8 +104,9 @@ Numberblocks). Claude still checks these by eye.
 In order:
 1. **Block at once, no counting:** `bulk_upload`/`new_channel_daily`; the channel's style fails a gate
    (brain rot, frantic pace/flashing, Shorts spam, Elsagate, other languages, chasing/scaring, unboxing,
+   **vlog channels** (family vlogs, kid influencers, toy reviews – real people filming their life),
    mostly teen/adult content); ≥ 1 violent/sexual video disguised as a cartoon; or **style ratio**
-   (`style_pct` = `brain_rot`/`toilet_humor` videos / all videos) ≥ 3%.
+   (`style_pct` = `brain_rot`/`toilet_humor`/`vlog` videos / all videos) ≥ 3%.
 2. **Severe ratio** (`severe_pct` = severe-category videos / all videos of the channel; moderate ones
    do not count):
    - Fewer than 3 severe videos → ratio not applied (a small channel is not blocked for 1–2 videos).

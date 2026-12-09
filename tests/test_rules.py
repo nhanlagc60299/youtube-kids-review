@@ -50,11 +50,14 @@ class Rules(unittest.TestCase):
         for t, want in (("Five Little Pumpkins", ["halloween"]), ("Cookie Monster Counts", []),
                         ("Zombie Dance", ["scary"]), ("Bé Hư Ăn Vạ", ["bad_behavior"]),
                         ("Potty Training Toilet Song", []), ("Skibidi Toilet #viral", ["brain_rot", "toilet_humor"]),
-                        ("Spiderman vs Elsa Hulk", ["elsagate"]), ("Hai anh em đánh nhau", ["violence"]),
+                        ("Spiderman vs Elsa Hulk", ["superhero", "elsagate"]), ("Hai anh em đánh nhau", ["violence"]),
                         ("Baby is Sick Song", ["distress"]), ("Surprise Eggs Unboxing", ["consumerism"]),
                         ("Bé 🍎🍌🍇🍓🍒 ăn", []), ("SỐ 4: KHÔNG SỢ TIÊM", []), ("Battle of the Bands", []),
                         ("Fun Maths Challenge", []), ("Ham Sandwich", []), ("Trolley", []),
-                        ("123 TA CÙNG ĐẾM | SỐ 2", []), ("Bé đánh răng", []), ("Swordfish Song", [])):
+                        ("123 TA CÙNG ĐẾM | SỐ 2", []), ("Bé đánh răng", []), ("Swordfish Song", []), ("Siêu Nhân Gao Tập 5", ["superhero"]),
+                        ("PAW Patrol: The Movie | Official Trailer", ["trailer"]), ("Super Why! Full Episode", []),
+                        ("Truck Trailer Song for Kids", []), ("Super Simple Songs", []), ("Vlog đi chơi cùng bố #vlog", ["vlog"]),
+                        ("AnAn ToysReview TV", ["vlog"]), ("Bedtime Routine Song", [])):
             self.assertEqual(categories(t), want, t)
 
     def test_risk_stats(self):

@@ -30,7 +30,16 @@ CATEGORIES = {
                              r"lost mommy|\bsick\b|vaccine"),
     "consumerism": ("moderate", r"đập hộp|trứng bất ngờ|kẹo khổng lồ|toy unboxing|surprise eggs?|giant candy|"
                                 r"mukbang|toy review"),
+    # Parent's choice 09/12/2026: no superheroes at all (not only Elsagate spoofs) and no movie trailers.
+    "superhero": ("moderate", r"spider-?man|người nhện|superman|batman|siêu nhân|siêu anh hùng|super ?heroe?s?|"
+                              r"\bhulk\b|iron ?man|captain america|avengers|\bmarvel\b|power rangers|ultraman|"
+                              r"pj masks|wonder woman|\bthor\b"),
+    "trailer": ("moderate", r"(?<!truck )(?<!semi )\btrailers?\b|\bteasers?\b|sneak peek|official clip|"
+                            r"movie clip|phim chiếu rạp|\bra rạp\b|in theaters"),
     "bad_behavior": ("review", r"bé hư|ăn vạ|nói dối|ăn trộm|\bnaughty|bad baby|\bspoiled|\blying\b|\bstealing\b"),
+    # Parent's choice 10/12/2026: vlog channels (family vlogs, kid influencers, toy reviews) are blocked whole.
+    "vlog": ("style", r"(?<![a-z])vlogs?\b|review đồ chơi|toys? ?review|một ngày (của|làm)|thử thách 24 ?(h|giờ)|"
+                      r"24 ?h(ours)? challenge"),
     "brain_rot": ("style", r"skibidi|\bsigma\b|\brizz\b|gyatt|#viral|#trending|#fyp"),
     "toilet_humor": ("style", r"\bpoop|\bpee\b|\bfart|xì hơi|đi ị|\btoilet\b|\bbutt\b"),
 }
