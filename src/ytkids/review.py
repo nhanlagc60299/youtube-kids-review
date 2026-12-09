@@ -133,7 +133,7 @@ def save_verdicts(verdicts):
     path = f"runs/{config.today()}/feed_verdicts.json"
     stored = {v["id"]: v for v in config.load(path, [])}
     for v in verdicts:
-        meta = info.get(v["id"], {})
+        meta = info.get(v["id"]) or v  # tiles from the app bring their own title and channel
         stored[v["id"]] = {"id": v["id"], "channelId": meta.get("channelId"), "channel": meta.get("channel"),
                            "title": meta.get("title"), "verdict": v["verdict"], "reason": v.get("reason", "")}
     config.save(path, list(stored.values()))

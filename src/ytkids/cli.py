@@ -8,7 +8,9 @@
   ytkids title "some title"        categories of a title (try keywords quickly)
   ytkids rules "query"             search the policy
   ytkids index                     vet the uploads of all ok channels on the web (run before approve)
-  ytkids approve [N]               approved-content mode: vet and approve up to N videos in the Android app
+  ytkids approve [N]               approve up to N web-vetted videos in the Android app, one by one
+  ytkids review-tiles              look up the app's other tiles on YouTube and list those worth judging
+  ytkids accept ID…                after judging them: these pass, the rest do not (then run approve again)
 """
 import json
 import shutil
@@ -53,9 +55,16 @@ def main(argv=None):
             print(m["text"], "\n")
     elif cmd == "index":
         print(f"{len(approve.build_index())} distinct titles indexed")
+    elif cmd == "review-tiles":
+        out([{k: r.get(k) for k in ("id", "channel", "title", "dur", "lang_sample")} for r in approve.review_tiles()])
+    elif cmd == "accept":
+        print(approve.accept(rest), "accepted")
     elif cmd == "approve":
-        st = approve.run(int(rest[0]) if rest else 100)
-        print(f'approved {st["approved"]}; tiles judged {len(st["tiles"])}')
+        target = int(rest[0]) if rest else 100
+        st = approve.run(target, rounds=1)
+        if st["approved"] < target:
+            st = approve.run_channels(target)
+        print(f'approved {st["approved"]}; tiles waiting for review-tiles {len(st["pending"])}')
     else:
         print(__doc__)
 

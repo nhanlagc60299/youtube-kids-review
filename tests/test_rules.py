@@ -148,15 +148,22 @@ class Approve(unittest.TestCase):
         self.assertEqual(approve.title_screen("Halloween song", "3:00"), "title")
         self.assertIsNone(approve.title_screen("Dạy bé học con vật", "3:58"))
 
-    def test_decide(self):
-        v = lambda flags, status, title="Numberblocks – All the Sums": {"flags": flags, "channel_status": status, "title": title}
-        self.assertEqual(approve.decide(v([], "ok"), None), (True, "pass"))
-        self.assertTrue(approve.decide(v(["over_20_min"], "ok"), None)[0])  # learning video on a good channel
-        self.assertFalse(approve.decide(v(["over_20_min"], "ok", "Cartoon marathon"), None)[0])
-        self.assertFalse(approve.decide(v([], "block"), None)[0])
-        self.assertFalse(approve.decide(v(["lang_unknown"], "new"), {"ok": True})[0])
-        self.assertTrue(approve.channel_ok({"flags": [], "style_pct": 0.9, "severe_pct": 1.4}))
-        self.assertFalse(approve.channel_ok({"flags": [], "style_pct": 0, "severe_pct": 5.2}))
+    def test_accept(self):
+        old = config.DATA
+        with tempfile.TemporaryDirectory() as d:
+            config.DATA = Path(d)
+            try:
+                config.save(f"runs/{config.today()}/approve_review.json", {
+                    t: {"title": t, "dur": "3:02", "id": i, "channel": "K", "reject": why}
+                    for t, i, why in (("Good", "g", None), ("Judged bad", "b", None), ("Flagged", "f", "flags x"))})
+                self.assertEqual(approve.accept(["g", "f"]), 1)  # a hard-gate reject can't be accepted
+                index = config.load("approve_index.json", {})
+                self.assertEqual(approve.lookup(index, "Good", "3:02"), [182, "g", "reviewed: K"])
+                self.assertEqual(set(index), {"good"})
+                config.save("approve_index.json", index | {"unjudged": [[60, "u", "Trusted channel"]]})
+                self.assertEqual(set(approve.approvable()), {"good"})  # a trusted channel alone is not enough
+            finally:
+                config.DATA = old
 
     def test_index_lookup(self):
         self.assertEqual(approve.key("Bé &amp; Mẹ | Học  đếm!"), "bé mẹ học đếm")
@@ -164,3 +171,41 @@ class Approve(unittest.TestCase):
         self.assertEqual(approve.lookup(idx, "Bé học đếm số 1-10", "3:03"), [182, "abc", "Kênh"])
         self.assertIsNone(approve.lookup(idx, "Bé học đếm số 1-10", "4:00"))
         self.assertIsNone(approve.lookup(idx, "Khác", "3:02"))
+
+    def test_screen_checks(self):
+        nav = '<node content-desc="Home" selected="{}" bounds="[0,928][480,1080]"/>'
+        banner = '<node text="Parent approval mode" bounds="[0,888][1920,928]"/>'
+        menu = '<node content-desc="Approve content menu" bounds="[1760,744][1888,872]"/>'
+        browse = "<h>" + menu + banner + nav.format("true") + "</h>"
+        self.assertTrue(approve.on_browse(browse))
+        self.assertFalse(approve.on_browse("<h>" + banner + nav.format("false") + "</h>"))  # search page
+        self.assertFalse(approve.on_browse('<h><node content-desc="Back"/></h>'))  # a video is playing
+        self.assertFalse(approve.on_browse(browse.replace("</h>", '<node resource-id="x/channel_title" text="N"/></h>')))
+        self.assertEqual(approve.find(browse, "Home"), [0, 928, 480, 1080])
+        self.assertEqual(approve.tappable([568, 240, 620, 292], browse), (594, 266))
+        self.assertIsNone(approve.tappable([1784, 800, 1836, 852], browse))  # under the floating menu button
+        self.assertIsNone(approve.tappable([568, 900, 620, 952], browse))  # under the banner
+
+    def test_channel_page(self):
+        page = ('<h><node resource-id="x:id/channel_title" text="Numberblocks"/>'
+                '<node content-desc="Approve channel" bounds="[1718,131][1888,171]"/>'
+                '<node content-desc="Approve video" bounds="[568,284][620,336]"/><node text="3:26"/><node text="Nine"/></h>')
+        self.assertEqual(approve.channel_title(page), "Numberblocks")
+        self.assertIsNone(approve.channel_title("<h/>"))
+        self.assertEqual([t["bounds"] for t in approve.parse_tiles(page)], [[568, 284, 620, 336]])  # never the channel's "+"
+
+    def test_withdraw(self):
+        tile = '<h><node content-desc="{}" bounds="[568,284][620,336]"/><node text="3:26"/><node text="Bad"/>' \
+               '<node text="Parent approval mode" bounds="[0,888][1920,928]"/></h>'
+        screens = [tile.format("Video Approved"), tile.format("Approve video")]
+        taps = []
+
+        class Fake:
+            def tap(self, x, y):
+                taps.append((x, y))
+                screens.pop(0)
+        state = {"withdraw": ["Bad"], "tiles": {"Bad": [True, "approved"]}, "approved": 1}
+        approve.withdraw(Fake(), lambda: screens[0], state, lambda *_: None)
+        self.assertEqual((taps, state["approved"], state["withdraw"]), ([(594, 310)], 0, []))
+        approve.withdraw(Fake(), lambda: screens[0], state, lambda *_: None)
+        self.assertEqual(len(taps), 1)  # nothing left to undo: no tap, or it would approve again

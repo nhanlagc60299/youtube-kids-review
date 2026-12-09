@@ -13,7 +13,7 @@ Vì sao `approved` an toàn hơn: video chưa kiểm duyệt không thể xuất
 Quy tắc an toàn (cũng có trong `skills/youtube-kids-review/references/approving.md`):
 - phụ huynh tự đăng nhập và mở khu vực phụ huynh; Claude không nhập mật khẩu, passkey hay mã PIN;
 - chỉ duyệt từng video, không bao giờ bấm "Approve collection" hay duyệt cả kênh;
-- chỉ duyệt video đã qua các cổng chấm;
+- chỉ duyệt video Claude đã tự chấm nội dung (phụ đề, ảnh trong video); kênh tin cậy thôi là chưa đủ;
 - Claude không đổi mức nội dung hay cài đặt tài khoản.
 
 Điều khiển app: chạy YouTube Kids trong máy ảo Android (BlueStacks Desktop dùng được), Claude đọc màn hình

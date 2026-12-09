@@ -10,36 +10,44 @@ The YouTube Kids website cannot approve; the Android app can. Run it in an Andro
    Never type them. Ask the parent to switch the app to "Parent approval mode", then continue.
 2. **Approve single videos only.** Never press "Approve collection" or approve a whole channel: one tap
    would allow 5–15 channels, or every future video of a channel, that were never reviewed.
-3. **Vet before you approve.** A video may be approved only after it passed `review_feed` /
-   `promotion_candidates` and the gates in `search_rules("gates")`. The app's own browse tabs
-   (Learning, Explore…) are YouTube's mix: approve from there only a video you can name and have vetted.
+3. **Judge the content before you approve.** A clean title, clean captions and a trusted channel are not enough:
+   Claude must have read the captions and looked at the thumbnail or storyboard of every approved video.
+   The code enforces it: only videos passed to `ytkids accept` can be approved. In doubt → leave it out.
 4. **Never change the content level or other account settings.** Do not touch "Approved content only" ↔
    "Preschool", history, or the profile.
-5. Do not approve more than ~20 videos per run; record each with `record_picks`.
+5. Approve what is good, not what fills a target. Never lower the bar to reach a number.
 
-## How (text first, screenshots only when the text is empty)
-Use the ADB UI dump instead of screenshots – it costs a fraction of the tokens:
-`adb shell uiautomator dump /sdcard/ui.xml`, pull it, read `text` / `content-desc`.
-Useful labels: `Approve video` (the "+" on a tile), `Approve collection` (**do not press**),
-`Search`, `Learning`, `Explore`, `Approve content menu`, `Parent approval mode`.
-1. Open the **Search** tab, tap the field, `input text` the title (spaces as `%s`), Enter.
-2. Match the result by title **and** channel; tap its `Approve video` only when both match.
-3. Re-read the screen and confirm the tile now shows as approved. Then `record_picks`.
-4. Delete `/sdcard/ui.xml` and `/sdcard/s.png` when done.
+## How
+Needs `YTKIDS_ADB` (path to adb) and, for BlueStacks Desktop, `YTKIDS_ADB_PORT=5038`.
+1. `ytkids index` (once, then when trusted channels change): titles of all trusted channels, from the API or,
+   when its daily quota is used up, from yt-dlp.
+2. `ytkids approve N`: walks the tabs, then the pages of trusted channels. It approves what is already judged and
+   notes every other tile as pending. Nothing unjudged is approved.
+3. `ytkids review-tiles`: finds the pending tiles on YouTube (title and length), rejects blocked channels, bad
+   titles, foreign languages and videos without captions, and lists the rest in `runs/<date>/approve_review.json`.
+4. Read each survivor: captions, description, thumbnail, and for cartoons the storyboard (yt-dlp formats `sb*`,
+   a contact sheet of the whole video). Then `ytkids accept ID…`; the ones left out are remembered as blocked.
+5. `ytkids approve N` again: judged tiles turn up again in the tabs or on their channel page and are approved.
+6. Found a mistake? Put the title in `"withdraw"` in `runs/<date>/approve_cache.json`; the next walk undoes it.
 
-## Lessons (10/12/2026, first real run)
-- **The feed reshuffles on every open.** A list of "videos to approve" made earlier is useless; vet the tiles
-  on screen and approve them in the same pass (`ytkids approve N` does exactly that).
-- **Tiles show a title and a length only** – no channel, no id. Resolve each tile with a `yt-dlp` search
-  (no API quota), matching title start and duration, then run `review_feed` on the id.
-- **The yield is low**: of ~70 tiles collected only ~40% survived the title screen and ~20% the full vet
-  (long toy videos, Halloween, brand-new mass channels, no-speech clips). Plan for it; never fill a quota
-  with unvetted tiles.
-- Browse tabs offer a few dozen tiles per round. A target of 100 needs many rounds, or a working Search.
-- Approved tiles turn pink with "Video Approved"; check this label instead of trusting the tap.
+The app is read as text (`uiautomator dump`), a fraction of the tokens of a screenshot.
+
+## Lessons (10/12/2026, first 100 videos)
+- **Tap only a label read from the current screen.** The layout reflows between window and fullscreen; taps at
+  fixed or scaled positions opened videos instead. Read the screen again after every tap.
+- **"0% bad" channels can carry bad shows.** A channel trusted for one cartoon also had a fighting series with
+  harmless titles and captions. Four episodes were approved and had to be withdrawn. Hence rule 3.
+- **Compare whole titles.** Series share their first 40 characters; a cut key matched the wrong episode.
+- **Tiles show a title and a length only**, no channel and no id.
+- **The tabs run dry at about 300 videos**, and may be replaced by one mixed list; pulling it down loads a new
+  batch. Channel pages are the real supply: tile → video → channel picture. "Approve channel" sits right next to
+  the channel picture: never press it.
+- A channel page keeps "Home" selected; check for the channel title before assuming the browse screen.
+- Storyboards settle what captions cannot (dark scenes, fights, songs without captions).
+- Count an approval only when the tile says "Video Approved".
 
 ## Known problems
 - Search can answer "No videos found" for everything (seen 10/12/2026 in BlueStacks, while the browse
-  tabs still loaded). Retry once; if it persists, stop and report – do not approve unvetted tiles instead.
+  tabs still loaded). Use the tabs and channel pages instead.
 - Not every video is on YouTube Kids; a missing one is not an error.
 - `input text` cannot type emoji or non-Latin text; search a distinctive ASCII part of the title.

@@ -14,7 +14,7 @@ The cost is that approving is slower and works only in the app (the website cann
 Safety rules (also in `skills/youtube-kids-review/references/approving.md`):
 - the parent signs in and opens the parent area; Claude never types a password, passkey or PIN;
 - single videos only – never "Approve collection" or a whole channel;
-- a video is approved only after it passed the review gates;
+- a video is approved only after Claude judged its content (captions, pictures); a trusted channel alone is not enough;
 - Claude never changes the content level or other account settings.
 
 Driving the app: run YouTube Kids in an Android emulator (BlueStacks Desktop works) and let Claude read the
