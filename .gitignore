@@ -20,3 +20,4 @@ __pycache__/
 build/
 dist/
 .DS_Store
+reports/
