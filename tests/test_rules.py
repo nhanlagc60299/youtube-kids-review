@@ -188,6 +188,20 @@ class Approve(unittest.TestCase):
         approve.note_badges(self.XML.replace("Approve video", "Video Approved"), state)
         self.assertEqual((state["confirmed"], state["lost"]), (["Bé học đếm"], []))
 
+    def test_press_matches_length(self):
+        tile = '<node content-desc="{}" bounds="[{},284][{},336]"/><node text="{}"/><node text="Ep"/>'
+        page = lambda a, b: ("<h>" + tile.format(a, 100, 152, "3:26") + tile.format(b, 568, 620, "9:00")
+                             + '<node text="Parent approval mode" bounds="[0,888][1920,928]"/></h>')
+        screens, taps = [page("Approve video", "Approve video"), page("Approve video", "Video Approved")], []
+
+        class Fake:
+            def tap(self, x, y):
+                taps.append(x)
+                screens.pop(0)
+        state = {"tiles": {}, "approved": 0}
+        approve.press(Fake(), lambda: screens[0], state, "Ep", "9:00", "test", lambda *_: None)
+        self.assertEqual((taps, state["approved"], state["dur"]), ([594], 1, {"Ep": "9:00"}))
+
     def test_index_lookup(self):
         self.assertEqual(approve.key("Bé &amp; Mẹ | Học  đếm!"), "bé mẹ học đếm")
         idx = {approve.key("Bé học đếm số 1-10"): [[182, "abc", "Kênh"]]}

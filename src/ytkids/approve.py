@@ -303,7 +303,7 @@ def inspect(title, dur, vid=None, blocked=(), allowed=("vi", "en")):
 def storyboard(info):
     """YouTube's own preview sheets (5×5 frames each) across the whole video: they show what captions cannot –
     fights, dark scenes, songs without speech. -> image files to Read, in order."""
-    sheets = sorted((f for f in info.get("formats", []) if f["format_id"].startswith("sb") and f["width"] >= 160),
+    sheets = sorted((f for f in info.get("formats", []) if f["format_id"].startswith("sb") and f["width"] >= 150),
                     key=lambda f: f["width"])
     folder, out = config.run_dir() / "sheets", []
     folder.mkdir(exist_ok=True)
@@ -398,6 +398,8 @@ def note_badges(xml, state):
     ("lost"), and approved tiles that are not ours ("foreign": the parent, or a channel approved whole)."""
     for t in parse_tiles(xml):
         title, ours = t["title"], state["tiles"].get(t["title"], [False])[0]
+        if ours and state.get("dur", {}).get(title, t["dur"]) != t["dur"]:  # another video under the same title
+            title, ours = f'{title} ({t["dur"]})', False
         for name, true in (("confirmed", ours and t["approved"]), ("lost", ours and not t["approved"]),
                            ("foreign", t["approved"] and not ours and title not in state["earlier"])):
             group = state.setdefault(name, [])
@@ -486,17 +488,20 @@ def withdraw(phone, read, state, log):
     return xml
 
 
-def press(phone, read, state, title, why, log):
+def press(phone, read, state, title, dur, why, log):
     """Press "+" on one tile and count it only if the app confirms. `read` returns the current screen or stops.
+    Title and length must both match: a series can post several videos under one title.
     A covered or moved tile stays "not in index", so it is tried again after the next scroll. -> the screen"""
     xml = read()  # fresh positions right before the tap
-    now = next((u for u in parse_tiles(xml) if u["title"] == title and not u["approved"]), None)
+    same = lambda u: (u["title"], u["dur"]) == (title, dur)
+    now = next((u for u in parse_tiles(xml) if same(u) and not u["approved"]), None)
     spot = tappable(now["bounds"], xml) if now else None
     if not spot:
         return xml
     phone.tap(*spot)
     xml = read()
-    done = any(u["title"] == title and u["approved"] for u in parse_tiles(xml))
+    done = any(same(u) and u["approved"] for u in parse_tiles(xml))
+    state.setdefault("dur", {})[title] = dur
     state["tiles"][title] = [done, "approved, " + why if done else "tap not confirmed"]
     state["approved"] += done
     log(f'{state["approved"]} {"approved" if done else "NOT CONFIRMED"}: {title[:70]} ({why})')
@@ -533,7 +538,7 @@ def run_channels(target=100, per_channel=8, scrolls=12, log=print):
                 if t["approved"] or state["tiles"].get(title, [0, "not in index"])[1] != "not in index":
                     continue
                 if target and lookup(ready, title, t["dur"]):
-                    xml = press(phone, lambda: phone.channel(name), state, title, "channel page: " + name, log)
+                    xml = press(phone, lambda: phone.channel(name), state, title, t["dur"], "channel page: " + name, log)
                     if state["approved"] >= target:
                         return
                 elif noted < per_channel and title not in judged and title not in state["pending"]:
@@ -613,7 +618,7 @@ def run(target=100, rounds=3, scrolls=40, log=print):
                         if not target:
                             continue
                         why = "indexed " + hit[2]
-                        xml = press(phone, phone.browse, state, title, why, log)
+                        xml = press(phone, phone.browse, state, title, t["dur"], why, log)
                         if state["approved"] >= target:
                             return state
                     config.save(path, state)
