@@ -11,8 +11,10 @@ import re
 import subprocess
 import time
 import urllib.error
+import urllib.request
 import xml.etree.ElementTree as ET
 
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 
 from . import config, review, youtube
@@ -224,7 +226,7 @@ def _ytdlp_uploads(c, limit):
 def build_index(per_channel=1000, workers=4, log=print):
     """Vet videos on the web ahead of time, so the app only needs a lookup: uploads of every `ok` channel that
     pass the title screen, last 1–25 min and raise no flag. This only supplies ids; nothing is approvable until
-    Claude has judged it (review_tiles, accept).
+    Claude has judged it (review_tiles, judge).
     Channels marked ok by numbers alone ("approval vet" notes) are not trusted enough and are left out.
     -> {key: [[seconds, video_id, channel], ...]} merged into <data>/approve_index.json."""
     index = config.load("approve_index.json", {})
@@ -269,8 +271,8 @@ def resolve(title, dur):
 
 def inspect(title, dur, vid=None, blocked=(), allowed=("vi", "en")):
     """Look a tile up on YouTube and collect what is needed to judge its content: channel, description,
-    captions, flags. No API quota. -> dict; "reject" is the reason it failed a hard gate, else None.
-    A survivor is NOT approved yet: Claude reads it (and the thumbnail) and calls accept()."""
+    captions, flags, and for survivors the storyboard. No API quota. -> dict; "reject" is the reason it failed
+    a hard gate, else None. A survivor is NOT approved yet: Claude reads and looks, then calls judge()."""
     out = {"title": title, "dur": dur, "reject": title_screen(title, dur)}
     if out["reject"]:
         return out
@@ -293,13 +295,33 @@ def inspect(title, dur, vid=None, blocked=(), allowed=("vi", "en")):
     said, speech_flags = speech(vid, sec, allowed=allowed)
     out |= said | {"flags": found + speech_flags}
     hard = [f for f in out["flags"] if not (f in LONG_FLAGS and LEARN.search(title))]
-    return out | {"reject": "flags " + ", ".join(f[:40] for f in hard) if hard else None}
+    if hard:
+        return out | {"reject": "flags " + ", ".join(f[:40] for f in hard)}
+    return out | {"reject": None, "sheets": storyboard(info)}
+
+
+def storyboard(info):
+    """YouTube's own preview sheets (5×5 frames each) across the whole video: they show what captions cannot –
+    fights, dark scenes, songs without speech. -> image files to Read, in order."""
+    sheets = sorted((f for f in info.get("formats", []) if f["format_id"].startswith("sb") and f["width"] >= 160),
+                    key=lambda f: f["width"])
+    folder, out = config.run_dir() / "sheets", []
+    folder.mkdir(exist_ok=True)
+    for n, part in enumerate(sheets[0]["fragments"] if sheets else []):
+        f = folder / f'{info["id"]}_{n}.webp'
+        try:
+            with urllib.request.urlopen(part["url"], timeout=30) as r:
+                f.write_bytes(r.read())
+        except OSError:  # Claude sees that the list is short or empty and leaves the video out
+            break
+        out.append(str(f))
+    return out
 
 
 def _remember(rows, verdict):
     """Keep the verdict for good: a blocked video is never approved later (rejected_ids)."""
     review.save_verdicts([{"id": r["id"], "channelId": r.get("channel_id"), "channel": r.get("channel"), "title": r["title"],
-                           "verdict": verdict, "reason": "app: " + (r["reject"] or "judged by content")} for r in rows])
+                           "verdict": verdict, "reason": review.APP + (r["reject"] or r.get("why", "judged by content"))} for r in rows])
 
 
 def review_tiles(workers=4, log=print):
@@ -329,21 +351,107 @@ def review_tiles(workers=4, log=print):
     return left
 
 
-def accept(ids):
-    """Claude's verdict on the survivors of review_tiles: `ids` pass and become approvable, the rest do not."""
-    path = f"runs/{config.today()}/approve_review.json"
+def judge(verdicts):
+    """Claude's verdicts on the survivors of review_tiles: [{id, verdict: "pass"|"block", reason}]. Every verdict
+    needs its reason – the parent asks "why?" later. A pass becomes approvable; a video not listed stays open.
+    -> {"pass": n, "block": n, "open": n}"""
+    for v in verdicts:
+        if v.get("verdict") not in ("pass", "block") or not v.get("reason", "").strip():
+            raise ValueError(f'{v.get("id")}: needs verdict "pass" or "block" and a reason')
+    path, by_id = f"runs/{config.today()}/approve_review.json", {v["id"]: v for v in verdicts}
     done, index = config.load(path, {}), config.load("approve_index.json", {})
+    count = Counter()
     for r in done.values():
         if r["reject"] or "accepted" in r:
             continue
-        r["accepted"] = r["id"] in ids
+        v = by_id.get(r["id"])
+        count[v["verdict"] if v else "open"] += 1
+        if not v:
+            continue
+        r["accepted"], r["why"] = v["verdict"] == "pass", v["reason"].strip()
+        _remember([r], v["verdict"])
         if r["accepted"]:
             index.setdefault(key(r["title"]), []).insert(0, [round(minutes(r["dur"]) * 60), r["id"], f'reviewed: {r["channel"]}'])
-    for verdict in (True, False):
-        _remember([r for r in done.values() if r.get("accepted") is verdict], "pass" if verdict else "block")
     config.save(path, done)
     config.save("approve_index.json", index)
-    return sum(r.get("accepted", False) for r in done.values())
+    return {k: count[k] for k in ("pass", "block", "open")}
+
+
+def undo(video_id, reason):
+    """An approval turned out wrong: remember the video as bad and let the next walk withdraw it. -> its title"""
+    path, index = f"runs/{config.today()}/approve_cache.json", config.load("approve_index.json", {})
+    state = config.load(path, {"tiles": {}, "approved": 0})
+    # ponytail: today's approvals only; for an older one the parent presses its badge in the app
+    for title, (approved, _) in state["tiles"].items():
+        hit = next((h for h in index.get(key(title), []) if h[1] == video_id), None)
+        if approved and hit:
+            state.setdefault("withdraw", {})[title] = reason
+            config.save(path, state)
+            review.save_verdicts([{"id": video_id, "title": title, "channel": hit[2].removeprefix("reviewed: "),
+                                   "verdict": "block", "reason": review.APP + reason}])
+            return title
+    raise ValueError(f"{video_id} is not among today's approvals")
+
+
+def note_badges(xml, state):
+    """What the app itself says about approvals: ours seen again ("confirmed"), ours that lost the badge
+    ("lost"), and approved tiles that are not ours ("foreign": the parent, or a channel approved whole)."""
+    for t in parse_tiles(xml):
+        title, ours = t["title"], state["tiles"].get(t["title"], [False])[0]
+        for name, true in (("confirmed", ours and t["approved"]), ("lost", ours and not t["approved"]),
+                           ("foreign", t["approved"] and not ours and title not in state["earlier"])):
+            group = state.setdefault(name, [])
+            if true and title not in group:
+                group.append(title)
+            elif not true and title in group:
+                group.remove(title)
+
+
+def _load_state(path):
+    state = config.load(path, {"tiles": {}, "approved": 0})
+    state.setdefault("pending", {})
+    state["earlier"] = [t for f in (config.DATA / "runs").glob("*/approve_cache.json") if f.parent.name != config.today()
+                        for t, v in json.loads(f.read_text())["tiles"].items() if v[0]]
+    return state
+
+
+def _reject_group(reason):
+    """Hard-gate reason -> one of a few groups the parent's page can name."""
+    if not reason.startswith("flags "):
+        return reason.split(" ")[0] if reason.startswith("error") else reason
+    flags = reason[6:].split(", ")
+    for group, test in (("bad speech", "bad_speech"), ("no captions", "no_subtitles"), ("language", "lang_")):
+        if any(f.startswith(test) for f in flags):
+            return group
+    return "long without chapters" if set(flags) <= LONG_FLAGS else "other flags"
+
+
+def report():
+    """Every approval run in the shape of the parent's review page, newest first, one record per day:
+    {date, approved, confirmed, withdrawn, left_out: [{id, title, channel, minutes, reason}], auto: {group: n},
+    foreign: [title]}. The CLI writes it to approvals.json, published next to the page's index.html."""
+    index, days = config.load("approve_index.json", {}), []
+    for f in sorted((config.DATA / "runs").glob("*/approve_cache.json"), reverse=True):
+        state = json.loads(f.read_text())
+        judged = config.load(f"runs/{f.parent.name}/approve_review.json", {})
+
+        def row(title, reason=""):
+            hit = next(iter(index.get(key(title), [])), [0, "", ""])
+            r = judged.get(title, {})
+            sec = minutes(r["dur"]) * 60 if "dur" in r else hit[0]
+            return {"id": r.get("id") or hit[1], "title": title, "minutes": max(1, round(sec / 60)),
+                    "channel": r.get("channel") or hit[2].removeprefix("reviewed: "), "reason": reason or r.get("why", "")}
+
+        days.append({
+            "date": f.parent.name,
+            "approved": [row(t) for t, v in state["tiles"].items() if v[0]],
+            "confirmed": len(state.get("confirmed", [])),
+            "withdrawn": [row(t, v[1].removeprefix("withdrawn").removeprefix(": ")) for t, v in state["tiles"].items()
+                          if v[1].startswith("withdrawn")],
+            "left_out": [row(t) for t, r in judged.items() if r.get("accepted") is False],
+            "auto": dict(Counter(_reject_group(r["reject"]) for r in judged.values() if r["reject"]).most_common()),
+            "foreign": state.get("foreign", [])})
+    return days
 
 
 def rejected_ids():
@@ -355,7 +463,7 @@ def rejected_ids():
 
 
 def approvable():
-    """Index entries Claude has judged (accept). A trusted channel is not enough: one "0% bad" channel also
+    """Index entries Claude has judged (judge). A trusted channel is not enough: one "0% bad" channel also
     carried a fighting series whose titles and captions raised no flag."""
     bad = rejected_ids()
     return {k: good for k, hits in config.load("approve_index.json", {}).items()
@@ -363,17 +471,16 @@ def approvable():
 
 
 def withdraw(phone, read, state, log):
-    """Undo our own approvals that a later check turned down (state["withdraw"]: titles) if they are on screen."""
+    """Undo our own approvals that a later check turned down (state["withdraw"]: {title: reason}) if they are on screen."""
     xml = read()
-    for title in [t["title"] for t in parse_tiles(xml) if t["approved"] and t["title"] in state.get("withdraw", [])]:
+    for title in [t["title"] for t in parse_tiles(xml) if t["approved"] and t["title"] in state.get("withdraw", {})]:
         now = next((t for t in parse_tiles(xml) if t["title"] == title and t["approved"]), None)
         spot = tappable(now["bounds"], xml) if now else None
         if spot:
             phone.tap(*spot)
             xml = read()
             if any(t["title"] == title and not t["approved"] for t in parse_tiles(xml)):
-                state["withdraw"].remove(title)
-                state["tiles"][title] = [False, "withdrawn"]
+                state["tiles"][title] = [False, "withdrawn: " + state["withdraw"].pop(title)]
                 state["approved"] -= 1
                 log(f"withdrawn: {title[:70]}")
     return xml
@@ -399,29 +506,33 @@ def press(phone, read, state, title, why, log):
 def run_channels(target=100, per_channel=8, scrolls=12, log=print):
     """When the tabs run dry (they hold ~300 videos): open the pages of trusted channels from their tiles. Judged
     videos get their own "+" pressed – never the channel's; up to `per_channel` others become "pending" for
-    review_tiles(). So it takes two passes: collect, judge, then approve."""
+    review_tiles(). So it takes two passes: collect, judge, then approve.
+    target 0 only re-checks: it opens the channels of our approvals not seen again yet and presses no "+"."""
     phone, path = Phone(), f"runs/{config.today()}/approve_cache.json"
     config.run_dir()
-    state = config.load(path, {"tiles": {}, "approved": 0})
-    state.setdefault("pending", {})
+    state = _load_state(path)
     visited, trusted = set(state.get("channels_done", [])), config.load("approve_index.json", {})
     judged = config.load(f"runs/{config.today()}/approve_review.json", {})
     bad, ready = rejected_ids(), approvable()
-    back = {key(t) for t in state.get("withdraw", [])}
+    back = {key(t) for t in state.get("withdraw", {})}
     waiting_back = {h[2].removeprefix("reviewed: ") for k in back for h in trusted.get(k, [])}
     approved = {key(t) for t, v in state["tiles"].items() if v[0]}
     waiting = {h[2].removeprefix("reviewed: ") for k, hits in ready.items() if k not in approved for h in hits} | waiting_back
+    if not target:
+        unseen = {key(t) for t, v in state["tiles"].items() if v[0] and t not in state.get("confirmed", [])}
+        waiting = {h[2].removeprefix("reviewed: ") for k in unseen for h in trusted.get(k, [])} | waiting_back
     opened = set()
 
     def walk(name):
         xml, noted = phone.channel(name), 0
         for _ in range(scrolls):
             xml = withdraw(phone, lambda: phone.channel(name), state, log)
+            note_badges(xml, state)
             for t in parse_tiles(xml):
                 title = t["title"]
                 if t["approved"] or state["tiles"].get(title, [0, "not in index"])[1] != "not in index":
                     continue
-                if lookup(ready, title, t["dur"]):
+                if target and lookup(ready, title, t["dur"]):
                     xml = press(phone, lambda: phone.channel(name), state, title, "channel page: " + name, log)
                     if state["approved"] >= target:
                         return
@@ -442,7 +553,7 @@ def run_channels(target=100, per_channel=8, scrolls=12, log=print):
         for t in parse_tiles(xml):
             hit, spot = lookup(trusted, t["title"], t["dur"]), tappable(t["at"], xml)
             name = hit and hit[2].removeprefix("reviewed: ")
-            if hit and spot and name not in opened and (name in waiting or name not in visited):
+            if hit and spot and name not in opened and (name in waiting or target and name not in visited):
                 return name, spot
 
     try:
@@ -460,7 +571,7 @@ def run_channels(target=100, per_channel=8, scrolls=12, log=print):
                     except WrongScreen as e:
                         log(f"-- {found[0]}: {e}")
                     config.save(path, state)
-                    if state["approved"] >= target:
+                    if target and state["approved"] >= target:
                         return state
                     xml = phone.browse()
                 seen = {t["title"] for t in parse_tiles(xml)}
@@ -475,21 +586,21 @@ def run_channels(target=100, per_channel=8, scrolls=12, log=print):
 
 
 def run(target=100, rounds=3, scrolls=40, log=print):
-    """Walk the tabs and approve every tile Claude has judged good (accept) until `target` are
+    """Walk the tabs and approve every tile Claude has judged good (judge) until `target` are
     approved. Other tiles are noted as "pending" for review_tiles(). An approval counts only after the app
-    shows "Video Approved" on that tile."""
+    shows "Video Approved" on that tile. target 0 only re-checks the badges and presses no "+"."""
     phone = Phone()
     path = f"runs/{config.today()}/approve_cache.json"
     config.run_dir()
-    state = config.load(path, {"tiles": {}, "approved": 0})
-    state.setdefault("pending", {})
+    state = _load_state(path)
     try:
         for _ in range(rounds):
             for tab in TABS:
                 xml = phone.open_tab(tab)
                 for _ in range(scrolls):
                     xml = withdraw(phone, phone.browse, state, log)
-                    index = approvable()  # re-read: review_tiles/accept add to it while we walk
+                    note_badges(xml, state)
+                    index = approvable()  # re-read: review_tiles/judge add to it while we walk
                     for t in parse_tiles(xml):
                         title = t["title"]
                         if t["approved"] or state["tiles"].get(title, [False, "not in index"])[1] != "not in index":
@@ -498,6 +609,8 @@ def run(target=100, rounds=3, scrolls=40, log=print):
                         state["tiles"][title] = [False, "not in index"]
                         if not hit:
                             state["pending"][title] = t["dur"]
+                            continue
+                        if not target:
                             continue
                         why = "indexed " + hit[2]
                         xml = press(phone, phone.browse, state, title, why, log)

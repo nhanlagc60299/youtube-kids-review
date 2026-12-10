@@ -17,6 +17,10 @@ Safety rules (also in `skills/youtube-kids-review/references/approving.md`):
 - a video is approved only after Claude judged its content (captions, pictures); a trusted channel alone is not enough;
 - Claude never changes the content level or other account settings.
 
+Each run: `ytkids approve` (walk the app) → `review-tiles` (look unknown videos up on YouTube, fetch captions and
+storyboard) → `judge` (pass/block, each with a reason) → `approve` again → `recheck` → `report`. The result appears
+on the review page under "Duyệt video trong app": approved, withdrawn and not approved, with reasons.
+
 Driving the app: run YouTube Kids in an Android emulator (BlueStacks Desktop works) and let Claude read the
 screen as text over ADB (`uiautomator dump`), which uses far fewer tokens than screenshots. A mobile
 automation MCP such as [mobile-mcp](https://github.com/mobile-next/mobile-mcp) can do the same.

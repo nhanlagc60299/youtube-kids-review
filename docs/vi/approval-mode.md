@@ -16,6 +16,10 @@ Quy tắc an toàn (cũng có trong `skills/youtube-kids-review/references/appro
 - chỉ duyệt video Claude đã tự chấm nội dung (phụ đề, ảnh trong video); kênh tin cậy thôi là chưa đủ;
 - Claude không đổi mức nội dung hay cài đặt tài khoản.
 
+Mỗi lượt: `ytkids approve` (lướt app) → `review-tiles` (tra video lạ trên YouTube, lấy phụ đề và ảnh dọc video) →
+`judge` (đạt/loại, bắt buộc kèm lý do) → `approve` lại → `recheck` → `report`. Kết quả hiện ở trang duyệt, mục
+"Duyệt video trong app": đã duyệt, đã gỡ, không duyệt, kèm lý do.
+
 Điều khiển app: chạy YouTube Kids trong máy ảo Android (BlueStacks Desktop dùng được), Claude đọc màn hình
 dạng chữ qua ADB (`uiautomator dump`), ít tốn token hơn ảnh chụp nhiều. Một MCP điều khiển di động như
 [mobile-mcp](https://github.com/mobile-next/mobile-mcp) cũng làm được việc này.

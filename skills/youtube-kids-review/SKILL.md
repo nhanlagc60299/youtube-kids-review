@@ -16,9 +16,10 @@ return compact answers on purpose: do not read the data files directly, ask the 
 - `search_rules(query)` – the policy, one section at a time. Look up a flag or topic when you need it
   (e.g. "lang_unknown", "whole channel", "quality rubric"); don't guess rules.
 - Browser steps: [references/blocking.md](references/blocking.md).
-- If `profile.content_mode` is `"approved"` (parent-approved content only): nothing is blocked; approve vetted
-  videos one by one in the Android app instead – read [references/approving.md](references/approving.md) first.
-  Never approve a collection or a channel.
+- If `profile.content_mode` is `"approved"` (parent-approved content only): approve vetted videos one by one in the
+  Android app – read [references/approving.md](references/approving.md) first. Never approve a collection or a
+  channel. Channels the parent approved whole still show all their videos, so the scan below still blocks there;
+  skip step 5 (there are no recommendations to steer).
 
 ## Permissions
 The parent grants standing permission for this workflow: open Chrome (Claude in Chrome, signed in to
@@ -89,3 +90,5 @@ web home page does not list, so say "web home page clean", not "everything clean
 ## Report
 Short, in the reply language: videos judged; blocked (channels and videos by name); unblocked; good
 videos played; backlog left; errors; link to the review page. Never send email or messages.
+Approval run (app), same shape: approved (number, channels); withdrawn with reasons; not approved (number, main
+reasons); re-check result; what the parent has to decide; link to the review page, which holds the full lists.

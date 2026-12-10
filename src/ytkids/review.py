@@ -19,6 +19,8 @@ from . import config, youtube
 from .rules import categories, chapters, flags, is_bad, risk_stats
 from .transcript import speech
 
+APP = "app: "  # reason prefix of verdicts from the approval walk: "not approved", not "bad on the home feed"
+
 
 def channels():
     return config.load("channels.json", [])
@@ -143,7 +145,7 @@ def save_verdicts(verdicts):
         if f.parent.name < week_ago:
             continue
         for v in json.loads(f.read_text()):
-            if v["verdict"] == "block" and v.get("channelId"):
+            if v["verdict"] == "block" and v.get("channelId") and not v.get("reason", "").startswith(APP):
                 week_n[v["channelId"]] = week_n.get(v["channelId"], 0) + 1
                 if f.parent.name == config.today():
                     today_n[v["channelId"]] = today_n.get(v["channelId"], 0) + 1

@@ -2,7 +2,7 @@
 <html lang="vi"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Duyệt YouTube Kids</title>
-<meta name="claude:search" content="Trang duyệt nội dung YouTube Kids hàng tuần cho một bé mầm non. Phụ huynh xem danh sách video cần chặn và kênh được đề xuất, bấm Duyệt, Bỏ qua hoặc Đã chặn. Giao diện như thẻ thư viện thiếu nhi với ba màu đèn giao thông.">
+<meta name="claude:search" content="Trang duyệt nội dung YouTube Kids cho một bé mầm non. Phụ huynh xem video đã được duyệt trong app, video không duyệt kèm lý do, kênh và video bị chặn, bấm Mở chặn khi muốn đổi ý. Giao diện như thẻ thư viện thiếu nhi với ba màu đèn giao thông.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -54,6 +54,11 @@ button.link{min-height:36px;padding:0 10px;border:0;color:var(--mute);text-decor
 .empty{color:var(--mute);font-style:italic;padding:8px 0}
 #status{font-size:14px;color:var(--mute);margin-top:28px}
 details{margin-top:32px;color:var(--mute);font-size:15px}
+#appr details{margin-top:10px;color:inherit}#appr summary{font-weight:800;font-size:17px;min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer}
+#appr summary::before{content:"▸"}#appr details[open]>summary::before{content:"▾"}
+#appr .run{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:24px}
+#appr ul{margin:0 0 12px;padding-left:20px}#appr li{margin:6px 0;overflow-wrap:anywhere}#appr li a{color:inherit;font-weight:700}
+#appr h3{font-size:15px;margin:12px 0 4px;color:var(--mute)}
 @media(max-width:600px){.card{grid-template-columns:minmax(0,1fr)}.btns{justify-content:flex-start}}
 </style></head><body>
 <main>
@@ -64,6 +69,12 @@ details{margin-top:32px;color:var(--mute);font-size:15px}
  <div class="t-yellow"><b id="nCh">–</b><span>kênh đã chặn</span></div>
  <div class="t-green"><b id="nV">–</b><span>video đã chặn</span></div>
 </div>
+
+<section id="apprBox" hidden>
+<h2>Duyệt video trong app</h2>
+<p class="hint">Ở chế độ “Chỉ nội dung được phê duyệt”, Claude xem nội dung từng video rồi mới duyệt. Video không duyệt thì bé không thấy, trừ khi cả kênh đang được duyệt.</p>
+<div id="appr"></div>
+</section>
 
 <h2>Video tốt Claude đã phát cho bé</h2>
 <p class="hint">Mỗi lượt Claude phát vài video học hợp với bé trên hồ sơ của bé để trang chủ đề xuất thêm nội dung tương tự. Bạn không cần làm gì.</p>
@@ -80,7 +91,7 @@ details{margin-top:32px;color:var(--mute);font-size:15px}
 <p id="status"></p>
 <div id="toast" role="status" aria-live="polite"></div>
 <details><summary>Cách trang này hoạt động</summary>
-<p>Hồ sơ của bé ở chế độ “Mầm non”. Mỗi tối 20:00, Claude mở YouTube Kids của bé trong Chrome, chấm mọi video mới trên trang chủ theo tiêu chí của gia đình (chỉ Việt/Anh, không Halloween, không giật gân rùng rợn, không brain rot, thuần phong mỹ tục…) rồi tự chặn video và kênh xấu. Kênh tốt nhưng có video cũ xấu thì Claude chặn dần các video đó. Bấm nhầm thì bấm nút bên cạnh để đổi lại.</p></details>
+<p>Ở chế độ “Chỉ nội dung được phê duyệt”, Claude duyệt từng video trong app; phụ huynh mở sẵn chế độ phê duyệt. Ngoài ra, theo lịch quét, Claude mở YouTube Kids của bé trong Chrome, chấm mọi video mới trên trang chủ theo tiêu chí của gia đình (chỉ Việt/Anh, không Halloween, không giật gân rùng rợn, không brain rot, thuần phong mỹ tục…) rồi tự chặn video và kênh xấu. Kênh tốt nhưng có video cũ xấu thì Claude chặn dần các video đó. Bấm nhầm thì bấm nút bên cạnh để đổi lại.</p></details>
 </main>
 <script>
 {
@@ -120,6 +131,34 @@ function render(){
   fill('chs',chs,channelCard,'Chưa chặn kênh nào.');
   fill('red',red,videoCard,'Chưa có video nào cần chặn.');
 }
+
+// Lượt duyệt trong app: file approvals.json do `ytkids report` tạo, đăng kèm trang này.
+const AUTO={'longer than 25 minutes':'dài quá 25 phút','no captions':'không có phụ đề','title':'tiêu đề không hợp','bad speech':'lời thoại có từ xấu',
+  'not found on YouTube':'không tìm thấy trên YouTube','language':'không phải tiếng Việt/Anh','long without chapters':'dài, không chia phần',
+  'judged bad before':'đã bị loại trước đó','blocked channel':'kênh đã chặn','other flags':'lý do khác'};
+const item=(r,withCh)=>`<li><a href="${r.id?'https://www.youtube.com/watch?v='+encodeURIComponent(r.id):'#'}" target="_blank" rel="noopener">${esc(r.title)}</a>
+  <div class="meta">${esc([withCh&&r.channel,r.minutes+' phút',r.reason].filter(Boolean).join(' · '))}</div></li>`;
+const group=(title,n,body,open)=>n?`<details${open?' open':''}><summary>${title}: ${n}</summary>${body}</details>`:'';
+const list=a=>`<ul>${a.map(r=>item(r,true)).join('')}</ul>`;
+function byChannel(a){
+  const m=new Map();a.forEach(r=>m.set(r.channel,[...(m.get(r.channel)||[]),r]));
+  return [...m].sort((x,y)=>y[1].length-x[1].length).map(([c,v])=>`<h3>${esc(c)} (${v.length})</h3><ul>${v.map(r=>item(r)).join('')}</ul>`).join('');
+}
+function renderRun(d){
+  const auto=Object.entries(d.auto),sum=auto.reduce((n,x)=>n+x[1],0),n=d.approved.length;
+  return `<div class="run"><h2>Lượt ${esc(d.date.split('-').reverse().join('/'))}</h2>
+  <div class="tally"><div class="t-green"><b>${n}</b><span>đã duyệt</span></div><div class="t-yellow"><b>${d.left_out.length+sum}</b><span>không duyệt</span></div>
+  <div class="t-red"><b>${d.withdrawn.length}</b><span>duyệt nhầm, đã gỡ</span></div></div>
+  <p class="hint">Kiểm tra lại trong app: ${d.confirmed}/${n} video vẫn được duyệt${d.confirmed<n?`, ${n-d.confirmed} video chưa thấy lại`:''}.</p>
+  ${group('Duyệt nhầm, đã gỡ',d.withdrawn.length,list(d.withdrawn),true)}
+  ${group('Đã duyệt',n,byChannel(d.approved))}
+  ${group('Không duyệt sau khi xem',d.left_out.length,list(d.left_out))}
+  ${group('Máy lọc loại',sum,`<ul>${auto.map(([k,v])=>`<li>${esc(AUTO[k]||k)}: ${v}</li>`).join('')}</ul>`)}
+  ${group('Đang được duyệt nhưng không phải do Claude duyệt từng video',d.foreign.length,`<ul>${d.foreign.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`)}</div>`;
+}
+fetch('approvals.json').then(r=>r.ok?r.json():[]).then(days=>{
+  $('apprBox').hidden=!days.length;$('appr').innerHTML=days.map(renderRun).join('');
+}).catch(()=>{});  // chưa có lượt duyệt nào: ẩn mục này
 
 let toastT;
 function toast(msg,err){const t=$('toast');t.textContent=msg;t.className='show'+(err?' err':'');clearTimeout(toastT);toastT=setTimeout(()=>t.className=err?'err':'',err?6000:2500);}

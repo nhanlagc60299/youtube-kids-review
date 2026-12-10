@@ -119,6 +119,8 @@ class DataFolder(unittest.TestCase):
                      "new_channels": []})
         r = review.save_verdicts([{"id": str(i), "verdict": "block", "reason": "x"} for i in range(3)])
         self.assertEqual(r["channels_to_block"], ["UC1"])
+        left_out = [{"id": str(i), "verdict": "block", "reason": review.APP + "x"} for i in range(3)]
+        self.assertEqual(review.save_verdicts(left_out)["channels_to_block"], [])  # only not approved in the app
 
     def test_policy_search(self):
         for lang in ("en", "vi"):
@@ -148,7 +150,7 @@ class Approve(unittest.TestCase):
         self.assertEqual(approve.title_screen("Halloween song", "3:00"), "title")
         self.assertIsNone(approve.title_screen("Dạy bé học con vật", "3:58"))
 
-    def test_accept(self):
+    def test_judge_and_report(self):
         old = config.DATA
         with tempfile.TemporaryDirectory() as d:
             config.DATA = Path(d)
@@ -156,14 +158,35 @@ class Approve(unittest.TestCase):
                 config.save(f"runs/{config.today()}/approve_review.json", {
                     t: {"title": t, "dur": "3:02", "id": i, "channel": "K", "reject": why}
                     for t, i, why in (("Good", "g", None), ("Judged bad", "b", None), ("Flagged", "f", "flags x"))})
-                self.assertEqual(approve.accept(["g", "f"]), 1)  # a hard-gate reject can't be accepted
+                with self.assertRaises(ValueError):
+                    approve.judge([{"id": "g", "verdict": "pass", "reason": " "}])  # no verdict without a reason
+                said = [{"id": i, "verdict": "pass", "reason": "calm"} for i in "gf"]
+                self.assertEqual(approve.judge(said), {"pass": 1, "block": 0, "open": 1})  # a hard gate stays shut
+                self.assertEqual(approve.judge([{"id": "b", "verdict": "block", "reason": "fight"}])["block"], 1)
+                self.assertEqual(approve.rejected_ids(), {"b"})
                 index = config.load("approve_index.json", {})
                 self.assertEqual(approve.lookup(index, "Good", "3:02"), [182, "g", "reviewed: K"])
                 self.assertEqual(set(index), {"good"})
+                config.save(f"runs/{config.today()}/approve_cache.json",
+                            {"approved": 1, "tiles": {"Good": [True, "approved"], "Old": [False, "withdrawn: spiders"]}})
+                day = approve.report()[0]
+                self.assertEqual(day["approved"], [{"id": "g", "title": "Good", "channel": "K", "minutes": 3, "reason": "calm"}])
+                self.assertEqual([(r["id"], r["reason"]) for r in day["left_out"]], [("b", "fight")])
+                self.assertEqual((day["withdrawn"][0]["reason"], day["auto"]), ("spiders", {"other flags": 1}))
+                self.assertEqual(approve.undo("g", "dark"), "Good")
+                self.assertNotIn("good", approve.approvable())
+                review.save_verdicts([{"id": "g", "verdict": "pass", "reason": "x"}])
                 config.save("approve_index.json", index | {"unjudged": [[60, "u", "Trusted channel"]]})
                 self.assertEqual(set(approve.approvable()), {"good"})  # a trusted channel alone is not enough
             finally:
                 config.DATA = old
+
+    def test_note_badges(self):
+        state = {"tiles": {"Bé học đếm": [True, "approved"]}, "earlier": []}
+        approve.note_badges(self.XML, state)
+        self.assertEqual((state["confirmed"], state["lost"], state["foreign"]), ([], ["Bé học đếm"], ["Boggle Boggle"]))
+        approve.note_badges(self.XML.replace("Approve video", "Video Approved"), state)
+        self.assertEqual((state["confirmed"], state["lost"]), (["Bé học đếm"], []))
 
     def test_index_lookup(self):
         self.assertEqual(approve.key("Bé &amp; Mẹ | Học  đếm!"), "bé mẹ học đếm")
@@ -204,8 +227,9 @@ class Approve(unittest.TestCase):
             def tap(self, x, y):
                 taps.append((x, y))
                 screens.pop(0)
-        state = {"withdraw": ["Bad"], "tiles": {"Bad": [True, "approved"]}, "approved": 1}
+        state = {"withdraw": {"Bad": "dark"}, "tiles": {"Bad": [True, "approved"]}, "approved": 1}
         approve.withdraw(Fake(), lambda: screens[0], state, lambda *_: None)
-        self.assertEqual((taps, state["approved"], state["withdraw"]), ([(594, 310)], 0, []))
+        self.assertEqual((taps, state["approved"], state["withdraw"]), ([(594, 310)], 0, {}))
+        self.assertEqual(state["tiles"]["Bad"], [False, "withdrawn: dark"])
         approve.withdraw(Fake(), lambda: screens[0], state, lambda *_: None)
         self.assertEqual(len(taps), 1)  # nothing left to undo: no tap, or it would approve again

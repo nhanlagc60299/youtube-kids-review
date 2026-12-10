@@ -10,7 +10,11 @@
   ytkids index                     vet the uploads of all ok channels on the web (run before approve)
   ytkids approve [N]               approve up to N web-vetted videos in the Android app, one by one
   ytkids review-tiles              look up the app's other tiles on YouTube and list those worth judging
-  ytkids accept ID…                after judging them: these pass, the rest do not (then run approve again)
+                                   (captions, flags, storyboard sheets to look at)
+  ytkids judge FILE.json           the verdicts: [{"id", "verdict": "pass"|"block", "reason"}] (then approve again)
+  ytkids undo ID REASON…           an approval was wrong: the next approve/recheck withdraws it in the app
+  ytkids recheck                   walk the app again without approving: which approvals are still there
+  ytkids report [DIR]              write DIR/approvals.json for the review page (every approval run, with reasons)
 """
 import json
 import shutil
@@ -56,9 +60,23 @@ def main(argv=None):
     elif cmd == "index":
         print(f"{len(approve.build_index())} distinct titles indexed")
     elif cmd == "review-tiles":
-        out([{k: r.get(k) for k in ("id", "channel", "title", "dur", "lang_sample")} for r in approve.review_tiles()])
-    elif cmd == "accept":
-        print(approve.accept(rest), "accepted")
+        out([{k: r.get(k) for k in ("id", "channel", "title", "dur", "lang_sample", "sheets")} for r in approve.review_tiles()])
+    elif cmd == "judge":
+        out(approve.judge(json.loads(Path(rest[0]).read_text())))
+    elif cmd == "undo":
+        print("to withdraw:", approve.undo(rest[0], " ".join(rest[1:]) or sys.exit("undo needs a reason")))
+    elif cmd == "recheck":
+        approve.run(0, rounds=1)
+        st = approve.run_channels(0, per_channel=0)
+        print(f'{len(st["confirmed"])} of {st["approved"]} still approved; lost {st["lost"]}; not ours {st["foreign"]}')
+    elif cmd == "report":
+        days, path = approve.report(), Path(rest[0] if rest else "reports") / "approvals.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(days, ensure_ascii=False, indent=1))
+        for d in days:
+            print(f'{d["date"]}: approved {len(d["approved"])} (seen again {d["confirmed"]}), withdrawn {len(d["withdrawn"])}, '
+                  f'left out {len(d["left_out"])}, rejected automatically {sum(d["auto"].values())}')
+        print(f"-> {path}")
     elif cmd == "approve":
         target = int(rest[0]) if rest else 100
         st = approve.run(target, rounds=1)

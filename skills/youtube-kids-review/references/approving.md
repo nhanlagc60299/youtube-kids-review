@@ -12,7 +12,7 @@ The YouTube Kids website cannot approve; the Android app can. Run it in an Andro
    would allow 5–15 channels, or every future video of a channel, that were never reviewed.
 3. **Judge the content before you approve.** A clean title, clean captions and a trusted channel are not enough:
    Claude must have read the captions and looked at the thumbnail or storyboard of every approved video.
-   The code enforces it: only videos passed to `ytkids accept` can be approved. In doubt → leave it out.
+   The code enforces it: only videos passed by `ytkids judge` can be approved. In doubt → leave it out.
 4. **Never change the content level or other account settings.** Do not touch "Approved content only" ↔
    "Preschool", history, or the profile.
 5. Approve what is good, not what fills a target. Never lower the bar to reach a number.
@@ -24,11 +24,30 @@ Needs `YTKIDS_ADB` (path to adb) and, for BlueStacks Desktop, `YTKIDS_ADB_PORT=5
 2. `ytkids approve N`: walks the tabs, then the pages of trusted channels. It approves what is already judged and
    notes every other tile as pending. Nothing unjudged is approved.
 3. `ytkids review-tiles`: finds the pending tiles on YouTube (title and length), rejects blocked channels, bad
-   titles, foreign languages and videos without captions, and lists the rest in `runs/<date>/approve_review.json`.
-4. Read each survivor: captions, description, thumbnail, and for cartoons the storyboard (yt-dlp formats `sb*`,
-   a contact sheet of the whole video). Then `ytkids accept ID…`; the ones left out are remembered as blocked.
+   titles, foreign languages and videos without captions, and lists the rest with captions in
+   `runs/<date>/approve_review.json` and storyboard sheets (`sheets`: 25 frames per picture, whole video).
+   Do this as soon as unknown tiles show up; don't wait for a pile.
+4. Judge each survivor: read title, description and captions, then Read its `sheets`. No sheets → block.
+   Write the verdicts to a file, `[{"id", "verdict": "pass"|"block", "reason"}]`, and run `ytkids judge FILE`.
+   The reason is one short line in `reply_language` saying what you saw ("cảnh cháy làng", "đếm 1–10, nhịp chậm");
+   the command refuses a verdict without one, because the parent will ask why. Videos you leave out of the file
+   stay open. "block" here means "not approved": nothing is blocked on YouTube Kids, and it does not count
+   towards blocking the channel.
 5. `ytkids approve N` again: judged tiles turn up again in the tabs or on their channel page and are approved.
-6. Found a mistake? Put the title in `"withdraw"` in `runs/<date>/approve_cache.json`; the next walk undoes it.
+6. Found a mistake? `ytkids undo ID REASON`; the next walk withdraws it.
+7. `ytkids recheck`: walks the app without approving and records which approvals are still there, which were
+   lost, and which approved tiles are not ours (`foreign`: the parent, or a channel approved whole – tell them).
+8. Report – always, also when the target was not reached (next section).
+
+## Report
+Same template every time: the parent's review page. Never write a report file by hand.
+1. `ytkids report DIR` writes `DIR/approvals.json` (DIR inside the session's working folder, or it cannot be
+   published; default `reports/`, ignored by git – it is family data, never commit it): every run with counts, approved videos by channel, withdrawn
+   and left-out videos with their reasons, and automatic rejections by group.
+2. Publish `review-page/index.html` and `approvals.json` (both, as those names) to `profile.review_page.artifact_slug`
+   with publish_files; get_artifact gives `base_version`. Skip if the profile has no review page.
+3. `meta/current`: week = today, summary 1–2 sentences: approved, withdrawn, what the parent has to decide.
+4. Answer in the chat as in SKILL.md "Report", with the numbers from `ytkids report`. Say "not approved", not "blocked".
 
 The app is read as text (`uiautomator dump`), a fraction of the tokens of a screenshot.
 
