@@ -66,9 +66,8 @@ def main(argv=None):
     elif cmd == "undo":
         print("to withdraw:", approve.undo(rest[0], " ".join(rest[1:]) or sys.exit("undo needs a reason")))
     elif cmd == "recheck":
-        approve.run(0, rounds=1)
-        st = approve.run_channels(0, per_channel=0)
-        print(f'{len(st["confirmed"])} of {st["approved"]} still approved; lost {st["lost"]}; not ours {st["foreign"]}')
+        st = approve.run(0, per_channel=0)
+        print(f'{len(st["confirmed"])} of {st["approved"] + len(st["earlier"])} seen again (the rest did not turn up today); lost badge {st["lost"]}; not ours {st["foreign"]}')
     elif cmd == "report":
         days, path = approve.report(), Path(rest[0] if rest else "reports") / "approvals.json"
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -79,9 +78,7 @@ def main(argv=None):
         print(f"-> {path}")
     elif cmd == "approve":
         target = int(rest[0]) if rest else 100
-        st = approve.run(target, rounds=1)
-        if st["approved"] < target:
-            st = approve.run_channels(target)
+        st = approve.run(target)
         print(f'approved {st["approved"]}; tiles waiting for review-tiles {len(st["pending"])}')
     else:
         print(__doc__)

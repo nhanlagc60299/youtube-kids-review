@@ -63,6 +63,7 @@ shows the child something bad. Parents can always unblock. All of these are BLOC
 | `lang_xx` | language not allowed | BLOCK |
 | `lang_unknown[:no_speech]` | language cannot be determined | BLOCK |
 | `lang_from_channel` | ok channel, assumed channel language | not blocked for this |
+| `lang_unknown:caption_error` | YouTube did not answer the caption request (not the same as "no captions") | not judged: save no verdict, the next scan looks again |
 | `no_subtitles` | no captions | comes with one of the two above |
 | `bad_speech:…` | Halloween/scary words in speech | read the excerpt, drop false positives, else BLOCK |
 | `bulk_upload:N_in_7_days` | ≥ 14 videos in 7 days | likely AI farm → block channel |

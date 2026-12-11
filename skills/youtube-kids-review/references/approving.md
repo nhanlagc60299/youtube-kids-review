@@ -21,20 +21,23 @@ The YouTube Kids website cannot approve; the Android app can. Run it in an Andro
 Needs `YTKIDS_ADB` (path to adb) and, for BlueStacks Desktop, `YTKIDS_ADB_PORT=5038`.
 1. `ytkids index` (once, then when trusted channels change): titles of all trusted channels, from the API or,
    when its daily quota is used up, from yt-dlp.
-2. `ytkids approve N`: walks the tabs, then the pages of trusted channels. It approves what is already judged and
+2. `ytkids approve N`: one walk through the tabs, opening the pages of trusted channels on the way. It approves what is already judged and
    notes every other tile as pending. Nothing unjudged is approved.
 3. `ytkids review-tiles`: finds the pending tiles on YouTube (title and length), rejects blocked channels, bad
-   titles, foreign languages and videos without captions, and lists the rest with captions in
+   titles, foreign languages and videos without captions (songs of trusted channels may have none: then the
+   pictures and any lyrics on screen decide) or without storyboard, and lists the rest with captions in
    `runs/<date>/approve_review.json` and storyboard sheets (`sheets`: 25 frames per picture, whole video).
-   Do this as soon as unknown tiles show up; don't wait for a pile.
-4. Judge each survivor: read title, description and captions, then Read its `sheets`. No sheets → block.
+   Do this as soon as unknown tiles show up; don't wait for a pile. "error …" means YouTube did not answer:
+   those tiles are inspected again the next time you run it, nothing is decided about them.
+4. Judge each survivor: read title, description and captions, then Read its `sheets`. No sheets → block;
+   the command refuses a pass without them.
    Write the verdicts to a file, `[{"id", "verdict": "pass"|"block", "reason"}]`, and run `ytkids judge FILE`.
    The reason is one short line in `reply_language` saying what you saw ("cảnh cháy làng", "đếm 1–10, nhịp chậm");
    the command refuses a verdict without one, because the parent will ask why. Videos you leave out of the file
    stay open. "block" here means "not approved": nothing is blocked on YouTube Kids, and it does not count
    towards blocking the channel.
 5. `ytkids approve N` again: judged tiles turn up again in the tabs or on their channel page and are approved.
-6. Found a mistake? `ytkids undo ID REASON`; the next walk withdraws it.
+6. Found a mistake? `ytkids undo ID REASON` (any day's approval); the next walk withdraws it.
 7. `ytkids recheck`: walks the app without approving and records which approvals are still there, which were
    lost, and which approved tiles are not ours (`foreign`: the parent, or a channel approved whole – tell them).
 8. Report – always, also when the target was not reached (next section).
@@ -64,6 +67,12 @@ The app is read as text (`uiautomator dump`), a fraction of the tokens of a scre
 - A channel page keeps "Home" selected; check for the channel title before assuming the browse screen.
 - Storyboards settle what captions cannot (dark scenes, fights, songs without captions).
 - Count an approval only when the tile says "Video Approved".
+- **No answer is not "no captions".** YouTube refuses caption files (HTTP 429) after ~40 quick requests, for
+  hours. The code keeps a gap between them; if review-tiles still reports "error", wait, don't loop.
+- **Tapping the chosen tab unselects it** and shows "All": whole tabs were skipped that way. Check `selected`.
+- **Never open links in the app** (`am start … kids.youtube.com/watch`): in approval mode a video link only leads
+  to the home page, and the `youtubekids.com` form closed the app, so the parent had to open approval mode again.
+- Judging by pictures pays off: a re-check of 83 approvals made without storyboards withdrew 5.
 
 ## Known problems
 - Search can answer "No videos found" for everything (seen 10/12/2026 in BlueStacks, while the browse

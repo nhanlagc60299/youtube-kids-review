@@ -64,6 +64,7 @@ xem nội dung xấu. Phụ huynh luôn gỡ chặn được. Các trường h�
 | `lang_xx` | ngôn ngữ ngoài danh sách được phép | CHẶN |
 | `lang_unknown[:no_speech]` | không xác định được ngôn ngữ | CHẶN |
 | `lang_from_channel` | kênh `ok`, coi là ngôn ngữ của kênh | không chặn vì lý do này |
+| `lang_unknown:caption_error` | YouTube không trả lời khi tải phụ đề (không phải "không có phụ đề") | chưa chấm: không lưu kết luận, lượt sau xét lại |
 | `no_subtitles` | không có phụ đề | đi kèm một trong hai cờ trên |
 | `bad_speech:…` | lời thoại có từ Halloween/rùng rợn | đọc đoạn trích, bỏ dương tính giả ("bí ngô" rau củ), còn lại CHẶN |
 | `bulk_upload:N_in_7_days` | ≥ 14 video/7 ngày | nghi video AI → chặn cả kênh |

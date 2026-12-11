@@ -2,8 +2,9 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from ytkids import approve, config, policy, review
+from ytkids import approve, config, policy, review, transcript
 from ytkids.language import lang_check, sentence_lang, sentences
 from ytkids.rules import BAD_TITLE, categories, chapters, flags, risk_stats
 from ytkids.transcript import parse_cues
@@ -156,7 +157,7 @@ class Approve(unittest.TestCase):
             config.DATA = Path(d)
             try:
                 config.save(f"runs/{config.today()}/approve_review.json", {
-                    t: {"title": t, "dur": "3:02", "id": i, "channel": "K", "reject": why}
+                    t: {"title": t, "dur": "3:02", "id": i, "channel": "K", "reject": why, "sheets": ["x.webp"]}
                     for t, i, why in (("Good", "g", None), ("Judged bad", "b", None), ("Flagged", "f", "flags x"))})
                 with self.assertRaises(ValueError):
                     approve.judge([{"id": "g", "verdict": "pass", "reason": " "}])  # no verdict without a reason
@@ -173,7 +174,15 @@ class Approve(unittest.TestCase):
                 self.assertEqual(day["approved"], [{"id": "g", "title": "Good", "channel": "K", "minutes": 3, "reason": "calm"}])
                 self.assertEqual([(r["id"], r["reason"]) for r in day["left_out"]], [("b", "fight")])
                 self.assertEqual((day["withdrawn"][0]["reason"], day["auto"]), ("spiders", {"other flags": 1}))
+                day1 = config.DATA / "runs/2000-01-01"  # approved on an earlier day: undo, recheck and report cover it
+                (config.DATA / f"runs/{config.today()}").rename(day1)
+                self.assertEqual(approve._load_state("none")["earlier"], {"Good": None})
                 self.assertEqual(approve.undo("g", "dark"), "Good")
+                now = config.load(f"runs/{config.today()}/approve_cache.json")
+                self.assertEqual(now["withdraw"], {"Good": "dark"})
+                config.save(f"runs/{config.today()}/approve_cache.json", now | {"tiles": {"Good": [False, "withdrawn: dark"]}})
+                self.assertEqual(approve._load_state("none")["earlier"], {})
+                self.assertEqual([d["approved"] for d in approve.report()], [[], []])
                 self.assertNotIn("good", approve.approvable())
                 review.save_verdicts([{"id": "g", "verdict": "pass", "reason": "x"}])
                 config.save("approve_index.json", index | {"unjudged": [[60, "u", "Trusted channel"]]})
@@ -182,10 +191,12 @@ class Approve(unittest.TestCase):
                 config.DATA = old
 
     def test_note_badges(self):
-        state = {"tiles": {"Bé học đếm": [True, "approved"]}, "earlier": []}
+        state = {"tiles": {"Bé học đếm": [True, "approved"]}, "earlier": {}}
         approve.note_badges(self.XML, state)
         self.assertEqual((state["confirmed"], state["lost"], state["foreign"]), ([], ["Bé học đếm"], ["Boggle Boggle"]))
         approve.note_badges(self.XML.replace("Approve video", "Video Approved"), state)
+        self.assertEqual((state["confirmed"], state["lost"]), (["Bé học đếm"], []))
+        approve.note_badges(self.XML, state)  # the same video listed twice, the second tile without its badge
         self.assertEqual((state["confirmed"], state["lost"]), (["Bé học đếm"], []))
 
     def test_press_matches_length(self):
@@ -208,6 +219,39 @@ class Approve(unittest.TestCase):
         self.assertEqual(approve.lookup(idx, "Bé học đếm số 1-10", "3:03"), [182, "abc", "Kênh"])
         self.assertIsNone(approve.lookup(idx, "Bé học đếm số 1-10", "4:00"))
         self.assertIsNone(approve.lookup(idx, "Khác", "3:02"))
+        self.assertTrue(approve.lookup(idx, "Bé học đếm số 1-10", "3:02", "KÊNH"))
+        self.assertIsNone(approve.lookup(idx, "Bé học đếm số 1-10", "3:02", "Kênh khác"))  # same title, other channel
+
+    def test_inspect_captions(self):
+        info = {"id": "v", "title": "Bài hát", "duration": 180, "channel": "K", "channel_id": "UC1", "formats": [
+            {"format_id": "sb0", "width": 160, "fragments": [{"url": "pic"}]}]}
+        track = {"automatic_captions": {"vi-orig": [{"ext": "json3", "url": "cap"}]}}
+
+        def look(info, fetch, **kw):
+            with mock.patch.object(approve, "video_info", lambda _: info), mock.patch.object(approve, "fetch", fetch), \
+                    mock.patch.object(transcript, "captions_file", fetch), tempfile.TemporaryDirectory() as d, \
+                    mock.patch.object(config, "DATA", Path(d)):
+                return approve.inspect("Bài hát", "3:00", "v", **kw)
+
+        def down(_):
+            raise transcript.Unavailable("429")
+        with self.assertRaises(transcript.Unavailable):  # no answer is not "no captions"
+            look(info | track, down)
+        with self.assertRaises(transcript.Unavailable):  # half a storyboard is not a storyboard
+            look(info, down, trusted={"UC1"})
+        self.assertIn("no_subtitles", look(info, lambda _: b"x")["reject"])
+        song = look(info, lambda _: b"x", trusted={"UC1"})  # trusted channel: the pictures decide
+        self.assertEqual((song["reject"], len(song["sheets"])), (None, 1))
+        self.assertEqual(look(info | {"formats": []}, lambda _: b"x", trusted={"UC1"})["reject"], "no storyboard")
+        self.assertEqual(look(None, down, bad={"v"})["reject"], "judged bad before")  # no request at all
+
+    def test_judge_needs_pictures(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(config, "DATA", Path(d)):
+            config.save(f"runs/{config.today()}/approve_review.json",
+                        {"A": {"title": "A", "dur": "3:02", "id": "a", "channel": "K", "reject": None, "sheets": []}})
+            with self.assertRaises(ValueError):
+                approve.judge([{"id": "a", "verdict": "pass", "reason": "calm"}])
+            self.assertEqual(approve.judge([{"id": "a", "verdict": "block", "reason": "no pictures"}])["block"], 1)
 
     def test_screen_checks(self):
         nav = '<node content-desc="Home" selected="{}" bounds="[0,928][480,1080]"/>'
@@ -222,6 +266,23 @@ class Approve(unittest.TestCase):
         self.assertEqual(approve.tappable([568, 240, 620, 292], browse), (594, 266))
         self.assertIsNone(approve.tappable([1784, 800, 1836, 852], browse))  # under the floating menu button
         self.assertIsNone(approve.tappable([568, 900, 620, 952], browse))  # under the banner
+
+    def test_open_tab_taps_once(self):
+        page = lambda on: ("<h>" + '<node text="YouTube Kids"/>' + "".join(
+            f'<node text="{t}" selected="{str(t == on).lower()}" bounds="[{i},0][{i + 2},2]"/>'
+            for i, t in ((100, "All"), (200, "Music"))) + "</h>")
+        on, taps = ["All"], []
+
+        class Fake(approve.Phone):
+            def browse(self):
+                return page(on[0])
+
+            def tap(self, x, y, wait=2):  # a chosen tab tapped again falls back to "All", as in the app
+                taps.append(x)
+                on[0] = "Music" if x == 201 and on[0] != "Music" else "All"
+        for _ in range(2):
+            self.assertTrue(approve.selected(Fake().open_tab("Music"), "Music"))
+        self.assertEqual(taps, [201])
 
     def test_channel_page(self):
         page = ('<h><node resource-id="x:id/channel_title" text="Numberblocks"/>'
@@ -241,7 +302,7 @@ class Approve(unittest.TestCase):
             def tap(self, x, y):
                 taps.append((x, y))
                 screens.pop(0)
-        state = {"withdraw": {"Bad": "dark"}, "tiles": {"Bad": [True, "approved"]}, "approved": 1}
+        state = {"withdraw": {"Bad": "dark"}, "tiles": {"Bad": [True, "approved"]}, "approved": 1, "earlier": {}}
         approve.withdraw(Fake(), lambda: screens[0], state, lambda *_: None)
         self.assertEqual((taps, state["approved"], state["withdraw"]), ([(594, 310)], 0, {}))
         self.assertEqual(state["tiles"]["Bad"], [False, "withdrawn: dark"])
