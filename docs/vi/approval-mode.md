@@ -19,6 +19,8 @@ Quy tắc an toàn (cũng có trong `skills/youtube-kids-review/references/appro
 Mỗi lượt: `ytkids approve` (lướt app) → `review-tiles` (tra video lạ trên YouTube, lấy phụ đề và ảnh dọc video) →
 `judge` (đạt/loại, bắt buộc kèm lý do) → `approve` lại → `recheck` → `report`. Kết quả hiện ở trang duyệt, mục
 "Duyệt video trong app": đã duyệt, đã gỡ, không duyệt, kèm lý do.
+Khi tiêu chí thay đổi, `ytkids reaudit` → `rejudge` xét lại mọi video đã duyệt trước đó; lượt lướt kế tiếp gỡ
+những video trượt.
 
 Điều khiển app: chạy YouTube Kids trong máy ảo Android (BlueStacks Desktop dùng được), Claude đọc màn hình
 dạng chữ qua ADB (`uiautomator dump`), ít tốn token hơn ảnh chụp nhiều. Một MCP điều khiển di động như

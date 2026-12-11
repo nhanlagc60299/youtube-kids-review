@@ -37,6 +37,11 @@ shows the child something bad. Parents can always unblock. All of these are BLOC
    treat, ghosts/witches/skeletons/zombies.
 9. **No superheroes:** every superhero video (Spider-Man, Power Rangers, Ultraman, PJ Masks…), even
    from official channels, not only spoofs. Check the thumbnail too: masked or caped heroes → BLOCK.
+10. **No cartoons** (parent's choice 11/12/2026): animated story and entertainment shows and films
+   (Peppa Pig, Bluey, Tom and Jerry, Paw Patrol, Doraemon, Masha, Disney/Pixar…), episodes, compilations
+   and cartoon movies → BLOCK, whatever the title says: judge by the thumbnail and storyboard. Kept:
+   animated **learning** videos whose point is teaching letters, numbers, phonics, colors or shapes
+   (Numberblocks, Alphablocks, alphabet/counting songs). In doubt (a story with a little counting) → BLOCK.
 
 ## Language check
 - Title/tags with the script or marker words of another language (Hindi, Thai, Korean, Japanese,
@@ -80,6 +85,7 @@ shows the child something bad. Parents can always unblock. All of these are BLOC
 | `elsagate` | severe | ≥ 2 superhero/princess characters in one title |
 | `adult` / teen | severe | crush, dating, girlfriend, hẹn hò, nụ hôn |
 | `superhero` | moderate | spider-man, superman, batman, superhero, siêu nhân, power rangers, ultraman, pj masks |
+| `cartoon` (animated shows/films) | moderate | phim hoạt hình, hoạt hình, cartoon, anime, full episodes, peppa pig, bluey, tom and jerry, doraemon, disney – not when the title is a learning one (numberblocks, alphablocks, abc, phonics, count, học, dạy bé) |
 | `trailer` (movie promo) | moderate | trailer, teaser, sneak peek, official clip, phim chiếu rạp |
 | `halloween` (mild) | moderate | halloween, pumpkin, witch, trick or treat, bí ngô |
 | `distress` | moderate | crying, sick, boo boo, lost mommy, khóc, tiêm, lạc mẹ |
@@ -100,6 +106,16 @@ Tested on ~50,000 titles on 2026-12-09, these hit good channels: "challenge/th�
 games of Numberblocks, Tép Còi), "battle" (Battle of the Bands), "kiss" (Bluey, Sesame), "unboxing"
 (Sesame, CBeebies), "jealous" (emotion lessons), ALL-CAPS titles and many emoji (VTV7 KIDS,
 Numberblocks). Claude still checks these by eye.
+
+## When the criteria change: re-check what passed before
+A new rule applies to old decisions too. Run `ytkids reaudit` once after a change:
+- **Approved-content mode:** every video approved on any day is checked again. Titles that fail a rule now
+  are marked for withdrawal at once (and never approved again); the others are listed in
+  `runs/<date>/reaudit.json` with thumbnail and storyboard. Look at each one again with the new rule and answer
+  with `ytkids rejudge FILE.json` (`[{"id", "verdict": "pass"|"block", "reason"}]`). The next `ytkids recheck`
+  or `approve` walk presses the badges to withdraw them, on any later day until done.
+- **Home feed:** videos passed in earlier scans that fail a rule now go to the backlog and are blocked a few per
+  run (MCP `reaudit_feed`). `ok` channels whose name fails a rule are listed: check them with `channel_report`.
 
 ## Blocking a whole channel
 In order:

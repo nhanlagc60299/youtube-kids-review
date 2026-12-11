@@ -156,6 +156,15 @@ def backlog_add(items: list[BacklogItem]) -> dict:
     return {"added": review.backlog_add(items)}
 
 
+@server.tool(annotations=WRITE)
+def reaudit_feed() -> dict:
+    """After the criteria change: feed videos passed before that fail a title rule now are queued in the backlog;
+    ok channels whose name fails a rule are listed to check again with channel_report."""
+    r = review.reaudit_feed()
+    return {"added": r["added"], "videos": [{k: _short(b[k], 90) for k in ("id", "channel", "title", "reason")}
+                                            for b in r["backlog"][:50]], "channels": r["channels"]}
+
+
 @server.tool(annotations=READ_YT)
 def promotion_candidates(per_channel: int = 4) -> list:
     """Random clean 2–15 min videos from promote channels, never offered before, with thumbnail paths.

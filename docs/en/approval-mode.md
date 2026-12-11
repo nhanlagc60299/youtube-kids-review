@@ -20,6 +20,8 @@ Safety rules (also in `skills/youtube-kids-review/references/approving.md`):
 Each run: `ytkids approve` (walk the app) → `review-tiles` (look unknown videos up on YouTube, fetch captions and
 storyboard) → `judge` (pass/block, each with a reason) → `approve` again → `recheck` → `report`. The result appears
 on the review page under "Duyệt video trong app": approved, withdrawn and not approved, with reasons.
+After the criteria change, `ytkids reaudit` → `rejudge` re-checks every earlier approval; the next walk withdraws
+the ones that fail.
 
 Driving the app: run YouTube Kids in an Android emulator (BlueStacks Desktop works) and let Claude read the
 screen as text over ADB (`uiautomator dump`), which uses far fewer tokens than screenshots. A mobile

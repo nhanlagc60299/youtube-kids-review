@@ -397,21 +397,96 @@ def _runs():
     return [(f.parent.name, json.loads(f.read_text())) for f in sorted((config.DATA / "runs").glob("*/approve_cache.json"))]
 
 
+def approved_videos():
+    """Every video our walks approved and did not withdraw since, on any day: [{id, title, dur, channel, date}].
+    The id comes from the judged record of that day, else from the index (same title and length)."""
+    index, last = config.load("approve_index.json", {}), {}
+    for date, state in _runs():
+        for title, (ok, why) in state["tiles"].items():
+            if ok or why.startswith("withdrawn"):
+                last[title] = (ok, date, state.get("dur", {}).get(title))
+    out = []
+    for title, (ok, date, dur) in last.items():
+        if not ok:
+            continue
+        judged = config.load(f"runs/{date}/approve_review.json", {}).get(title, {})
+        dur = dur or judged.get("dur")
+        hits = index.get(key(title), [])
+        hit = next((h for h in hits if dur and abs(h[0] - minutes(dur) * 60) <= 2), hits[0] if hits else None)
+        out.append({"id": judged.get("id") or (hit and hit[1]), "title": title, "dur": dur, "date": date,
+                    "channel": judged.get("channel") or (hit and hit[2].removeprefix("reviewed: "))})
+    return out
+
+
+def mark_withdraw(rows):
+    """Approvals that are wrong after all ([{id, title, channel, reason}], any day): remember them as bad, so
+    they are never approved again, and let the next walk (approve or recheck) withdraw them in the app."""
+    path = f"runs/{config.today()}/approve_cache.json"
+    state = config.load(path, {"tiles": {}, "approved": 0})
+    for r in rows:
+        state.setdefault("withdraw", {})[r["title"]] = r["reason"]
+    config.save(path, state)
+    review.save_verdicts([{"id": r["id"], "title": r["title"], "channel": r.get("channel"), "verdict": "block",
+                           "reason": review.APP + r["reason"]} for r in rows if r.get("id")])
+
+
 def undo(video_id, reason):
     """An approval turned out wrong: remember the video as bad and let the next walk withdraw it. -> its title"""
-    index = config.load("approve_index.json", {})
-    for _, state in reversed(_runs()):
-        for title, (approved, _) in state["tiles"].items():
-            hit = next((h for h in index.get(key(title), []) if h[1] == video_id), None)
-            if approved and hit:
-                path = f"runs/{config.today()}/approve_cache.json"
-                now = config.load(path, {"tiles": {}, "approved": 0})
-                now.setdefault("withdraw", {})[title] = reason
-                config.save(path, now)
-                review.save_verdicts([{"id": video_id, "title": title, "channel": hit[2].removeprefix("reviewed: "),
-                                       "verdict": "block", "reason": review.APP + reason}])
-                return title
-    raise ValueError(f"{video_id} is not among the approvals")
+    hit = next((v for v in approved_videos() if v["id"] == video_id), None)
+    if not hit:
+        raise ValueError(f"{video_id} is not among our approvals")
+    mark_withdraw([hit | {"reason": reason}])
+    return hit["title"]
+
+
+def reaudit(sheets=True, workers=4, log=print):
+    """The criteria changed: apply them to every video approved before. A title that fails a rule now is
+    withdrawn at once; the others come back with thumbnail and storyboard for Claude to look at again and
+    answer with rejudge(). -> {"withdraw": [...], "rejudge": [...]}, kept in runs/<date>/reaudit.json"""
+    bad, withdraw_now, again = rejected_ids(), [], []
+    for v in approved_videos():
+        if v["id"] in bad:
+            continue  # already turned down, waiting for the walk
+        cats = categories(v["title"])
+        if cats or title_screen(v["title"], v["dur"] or "0:00"):
+            withdraw_now.append(v | {"reason": "new criteria: " + (", ".join(cats) or "title")})
+        else:
+            again.append(v)
+
+    def look(v):
+        v = v | {"thumb": f'https://i.ytimg.com/vi/{v["id"]}/mqdefault.jpg'} if v["id"] else v
+        if not (sheets and v["id"]):
+            return v
+        try:
+            info = video_info(v["id"])
+            return v | {"description": (info.get("description") or "")[:300], "sheets": storyboard(info)}
+        except (Unavailable, OSError):
+            return v  # no sheets: rejudge refuses a pass, run reaudit again
+
+    with ThreadPoolExecutor(workers) as pool:
+        again = list(pool.map(look, again))
+    mark_withdraw(withdraw_now)
+    result = {"withdraw": withdraw_now, "rejudge": again}
+    config.save(f"runs/{config.today()}/reaudit.json", result)
+    log(f"{len(withdraw_now)} approvals fail the criteria now (withdrawn at the next walk), {len(again)} to look at again")
+    return result
+
+
+def rejudge(verdicts):
+    """Claude's second look at the approvals listed by reaudit(): [{id, verdict: "pass"|"block", reason}].
+    A block is withdrawn at the next walk; a pass stays approved. -> {"pass": n, "block": n}"""
+    for v in verdicts:
+        if v.get("verdict") not in ("pass", "block") or not v.get("reason", "").strip():
+            raise ValueError(f'{v.get("id")}: needs verdict "pass" or "block" and a reason')
+    listed = {v["id"]: v for v in config.load(f"runs/{config.today()}/reaudit.json", {"rejudge": []})["rejudge"]}
+    unknown = [v["id"] for v in verdicts if v["id"] not in listed]
+    if unknown:
+        raise ValueError(f"not in today's reaudit list: {unknown}")
+    blind = [v["id"] for v in verdicts if v["verdict"] == "pass" and not listed[v["id"]].get("sheets")]
+    if blind:
+        raise ValueError(f"no pictures to judge, cannot pass: {blind}")
+    mark_withdraw([listed[v["id"]] | {"reason": v["reason"].strip()} for v in verdicts if v["verdict"] == "block"])
+    return {k: sum(v["verdict"] == k for v in verdicts) for k in ("pass", "block")}
 
 
 def note_badges(xml, state):
@@ -437,12 +512,16 @@ def _load_state(path):
     state = config.load(path, {"tiles": {}, "approved": 0})
     state.setdefault("pending", {})
     state["earlier"] = {}  # {title: length} approved on another day and not withdrawn since
+    todo = {}  # withdrawals not done on an earlier day carry over until the walk finds the tile
     for date, run in _runs():
+        todo.update(run.get("withdraw", {}))
         for t, v in run["tiles"].items():
             if v[1].startswith("withdrawn"):
                 state["earlier"].pop(t, None)
+                todo.pop(t, None)
             elif v[0] and date != config.today():
                 state["earlier"][t] = run.get("dur", {}).get(t)
+    state["withdraw"] = todo
     return state
 
 

@@ -56,10 +56,20 @@ class Rules(unittest.TestCase):
                         ("Bé 🍎🍌🍇🍓🍒 ăn", []), ("SỐ 4: KHÔNG SỢ TIÊM", []), ("Battle of the Bands", []),
                         ("Fun Maths Challenge", []), ("Ham Sandwich", []), ("Trolley", []),
                         ("123 TA CÙNG ĐẾM | SỐ 2", []), ("Bé đánh răng", []), ("Swordfish Song", []), ("Siêu Nhân Gao Tập 5", ["superhero"]),
-                        ("PAW Patrol: The Movie | Official Trailer", ["trailer"]), ("Super Why! Full Episode", []),
+                        ("PAW Patrol: The Movie | Official Trailer", ["trailer", "cartoon"]), ("Super Why! Full Episode", ["cartoon"]),
                         ("Truck Trailer Song for Kids", []), ("Super Simple Songs", []), ("Vlog đi chơi cùng bố #vlog", ["vlog"]),
                         ("AnAn ToysReview TV", ["vlog"]), ("Chào buổi sáng nào! | Một ngày của Cá Mập con", []), ("Bedtime Routine Song", [])):
             self.assertEqual(categories(t), want, t)
+
+    def test_cartoon(self):
+        for t in ("Phim Hoạt Hình Hay Nhất 2026", "Tom and Jerry | Classic Cartoon Compilation", "Peppa Pig Full Episodes",
+                  "Heo Peppa - Đi biển", "Bluey | The Pool", "Doraemon Tập Mới", "Masha and the Bear", "Pokémon Journeys",
+                  "Mickey Mouse Clubhouse", "Anime cho bé", "Animated Story for Kids"):
+            self.assertIn("cartoon", categories(t), t)
+        for t in ("Numberblocks - Full Episodes | Learn to Count", "Alphablocks Full Episode", "Bé Học Đếm Số Từ 1 Đến 10",
+                  "Hoạt hình dạy bé học chữ cái", "ABC Phonics Song", "Ms Rachel Toddler Learning", "Baby Shark Dance",
+                  "Phim tài liệu về động vật", "Old MacDonald Had a Farm", "Bánh xe trên xe buýt"):
+            self.assertNotIn("cartoon", categories(t), t)
 
     def test_risk_stats(self):
         st = risk_stats(["Zombie Dance", "Five Little Pumpkins", "Skibidi dance", "Spooky Ghost"], 100)
@@ -187,6 +197,58 @@ class Approve(unittest.TestCase):
                 review.save_verdicts([{"id": "g", "verdict": "pass", "reason": "x"}])
                 config.save("approve_index.json", index | {"unjudged": [[60, "u", "Trusted channel"]]})
                 self.assertEqual(set(approve.approvable()), {"good"})  # a trusted channel alone is not enough
+            finally:
+                config.DATA = old
+
+    def test_reaudit(self):
+        old = config.DATA
+        with tempfile.TemporaryDirectory() as d:
+            config.DATA = Path(d)
+            try:
+                config.save("runs/2026-12-01/approve_cache.json", {"approved": 2, "dur": {"Peppa Pig Full Episodes": "8:00"},
+                            "tiles": {"Peppa Pig Full Episodes": [True, "approved"], "Bé học đếm": [True, "approved"],
+                                      "Gone": [True, "approved"]}})
+                config.save("runs/2026-12-01/approve_review.json", {
+                    "Peppa Pig Full Episodes": {"id": "p", "dur": "8:00", "channel": "K"},
+                    "Bé học đếm": {"id": "c", "dur": "3:02", "channel": "K"}, "Gone": {"id": "x", "dur": "1:00"}})
+                config.save("runs/2026-12-02/approve_cache.json", {"approved": 0, "tiles": {"Gone": [False, "withdrawn: dark"]}})
+                self.assertEqual({v["id"] for v in approve.approved_videos()}, {"p", "c"})  # "Gone" was withdrawn later
+                r = approve.reaudit(sheets=False, log=lambda *_: None)
+                self.assertEqual([(v["id"], v["reason"]) for v in r["withdraw"]], [("p", "new criteria: cartoon")])
+                self.assertEqual([v["id"] for v in r["rejudge"]], ["c"])
+                self.assertIn("p", approve.rejected_ids())  # never approved again
+                with self.assertRaises(ValueError):
+                    approve.rejudge([{"id": "zzz", "verdict": "block", "reason": "x"}])
+                self.assertEqual(approve.rejudge([{"id": "c", "verdict": "block", "reason": "hoạt hình kể chuyện"}]),
+                                 {"pass": 0, "block": 1})
+                state = approve._load_state(f"runs/{config.today()}/approve_cache.json")
+                self.assertEqual(state["withdraw"], {"Peppa Pig Full Episodes": "new criteria: cartoon",
+                                                     "Bé học đếm": "hoạt hình kể chuyện"})
+                # tomorrow: today's unfinished withdrawals carry over, finished ones do not
+                config.save(f"runs/{config.today()}/approve_cache.json",
+                            {"approved": 0, "tiles": {"Bé học đếm": [False, "withdrawn: hoạt hình"]},
+                             "withdraw": {"Peppa Pig Full Episodes": "new criteria: cartoon"}})
+                config.save("runs/9999-01-01/approve_cache.json", {"approved": 0, "tiles": {}})
+                state = approve._load_state("runs/9999-01-01/approve_cache.json")
+                self.assertEqual(state["withdraw"], {"Peppa Pig Full Episodes": "new criteria: cartoon"})
+            finally:
+                config.DATA = old
+
+    def test_reaudit_feed(self):
+        old = config.DATA
+        with tempfile.TemporaryDirectory() as d:
+            config.DATA = Path(d)
+            try:
+                config.save("channels.json", [{"id": "UC1", "name": "Phim Hoạt Hình Hay", "status": "ok"},
+                                              {"id": "UC2", "name": "Bé Học Số", "status": "ok"}])
+                config.save("runs/2026-12-01/feed_verdicts.json", [
+                    {"id": "a", "channel": "C", "title": "Tom and Jerry Cartoon", "verdict": "pass", "reason": ""},
+                    {"id": "b", "channel": "C", "title": "Bé học đếm", "verdict": "pass", "reason": ""},
+                    {"id": "c", "channel": "C", "title": "Bluey", "verdict": "pass", "reason": review.APP + "x"}])
+                r = review.reaudit_feed()
+                self.assertEqual(([b["id"] for b in r["backlog"]], r["added"]), (["a"], 1))
+                self.assertEqual([c["id"] for c in r["channels"]], ["UC1"])
+                self.assertEqual(review.reaudit_feed()["added"], 0)  # already queued
             finally:
                 config.DATA = old
 
