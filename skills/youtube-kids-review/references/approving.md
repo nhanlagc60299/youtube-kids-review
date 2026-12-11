@@ -72,8 +72,8 @@ The app is read as text (`uiautomator dump`), a fraction of the tokens of a scre
 - A channel page keeps "Home" selected; check for the channel title before assuming the browse screen.
 - Storyboards settle what captions cannot (dark scenes, fights, songs without captions).
 - Count an approval only when the tile says "Video Approved".
-- **No answer is not "no captions".** YouTube refuses caption files (HTTP 429) after ~40 quick requests, for
-  hours. The code keeps a gap between them; if review-tiles still reports "error", wait, don't loop.
+- **No answer is not "no captions".** YouTube refuses caption files (HTTP 429) after ~40 of them, for hours,
+  also with a gap between them (tried 4 s on 11/12/2026). Plan on ~40 new videos per run; if review-tiles still reports "error", wait, don't loop.
 - **Tapping the chosen tab unselects it** and shows "All": whole tabs were skipped that way. Check `selected`.
 - **Never open links in the app** (`am start … kids.youtube.com/watch`): in approval mode a video link only leads
   to the home page, and the `youtubekids.com` form closed the app, so the parent had to open approval mode again.

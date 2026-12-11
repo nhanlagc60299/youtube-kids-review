@@ -30,7 +30,9 @@ def video_info(video_id):
     return (ytdlp("--skip-download", "--", video_id) or [{}])[0]
 
 
-GAP = 4  # seconds between caption files, over all threads: without a gap YouTube refused after ~40, for hours
+# Seconds between caption files, over all threads. It does not lift the limit: YouTube refused after ~40 files both
+# without a gap and with this one, for hours. Plan on ~40 new captions per run, the rest stay open for the next.
+GAP = 4
 _turn, _pace = threading.Lock(), {"next": 0.0, "shut": 0.0}
 
 
