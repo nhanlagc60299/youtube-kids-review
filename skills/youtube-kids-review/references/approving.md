@@ -34,7 +34,12 @@ Needs `YTKIDS_ADB` (path to adb) and, for BlueStacks Desktop, `YTKIDS_ADB_PORT=5
    stay open. "block" here means "not approved": nothing is blocked on YouTube Kids, and it does not count
    towards blocking the channel.
 5. `ytkids approve N` again: judged tiles turn up again in the tabs or on their channel page and are approved.
-6. Found a mistake? `ytkids undo ID REASON`; the next walk withdraws it.
+6. Found a mistake? `ytkids undo ID REASON` (an approval of any day); the next walk withdraws it.
+   The criteria changed (e.g. no cartoons, 11/12/2026)? `ytkids reaudit` once: titles that fail now are marked for
+   withdrawal; Read the `sheets` of every video in `runs/<date>/reaudit.json` → `rejudge`, judge it by the
+   current criteria (cartoon story/entertainment shows → block, animated learning videos pass) and run
+   `ytkids rejudge FILE`. Then `ytkids recheck` withdraws them; what it could not reach stays on the list
+   ("still to withdraw") for the next walk.
 7. `ytkids recheck`: walks the app without approving and records which approvals are still there, which were
    lost, and which approved tiles are not ours (`foreign`: the parent, or a channel approved whole – tell them).
 8. Report – always, also when the target was not reached (next section).

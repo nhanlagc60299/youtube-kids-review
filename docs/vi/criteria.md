@@ -39,6 +39,11 @@ xem nội dung xấu. Phụ huynh luôn gỡ chặn được. Các trường h�
 9. **Không siêu nhân:** mọi video siêu nhân/siêu anh hùng (Người Nhện, Siêu Nhân Gao, Power Rangers,
    Ultraman, PJ Masks…), kể cả bản chính chủ, không chỉ bản chế lại. Nhìn cả ảnh bìa: nhân vật đeo mặt
    nạ, mặc áo choàng siêu anh hùng → CHẶN.
+10. **Không phim hoạt hình** (phụ huynh chọn 11/12/2026): phim/series hoạt hình kể chuyện, giải trí
+   (Heo Peppa, Bluey, Tom và Jerry, Đội chó cứu hộ, Doraemon, Masha, Disney/Pixar…), từng tập, tuyển tập
+   và phim hoạt hình chiếu rạp → CHẶN, dù tiêu đề ghi gì: xét bằng ảnh bìa và ảnh dọc video. Được giữ:
+   video hoạt hình **dạy học** mà mục đích chính là dạy chữ, số, phonics, màu, hình (Numberblocks,
+   Alphablocks, bài hát bảng chữ cái/đếm số). Phân vân (truyện có đếm vài số) → CHẶN.
 
 ## Kiểm tra ngôn ngữ
 - Tiêu đề/tags có chữ viết hoặc từ đặc trưng của ngôn ngữ khác (Hindi, Thái, Hàn, Nhật, Trung, Ả Rập,
@@ -80,6 +85,7 @@ xem nội dung xấu. Phụ huynh luôn gỡ chặn được. Các trường h�
 | `elsagate` | nặng | ≥ 2 nhân vật siêu anh hùng/công chúa trong 1 tiêu đề |
 | `adult` người lớn/tuổi teen | nặng | crush, hẹn hò, bạn gái, nụ hôn, girlfriend, dating |
 | `superhero` siêu nhân | vừa | siêu nhân, người nhện, superman, batman, superhero, power rangers, ultraman, pj masks |
+| `cartoon` phim hoạt hình | vừa | phim hoạt hình, hoạt hình, cartoon, anime, full episodes, heo peppa, bluey, tom và jerry, doraemon, disney – trừ khi tiêu đề là bài học (numberblocks, alphablocks, abc, phonics, đếm, học, dạy bé) |
 | `trailer` trailer phim | vừa | trailer, teaser, sneak peek, official clip, phim chiếu rạp |
 | `halloween` Halloween nhẹ | vừa | halloween, bí ngô, phù thuỷ, trick or treat |
 | `distress` giật gân cảm xúc | vừa | khóc, bị ốm, tiêm, lạc mẹ, bị bỏ rơi, sick, boo boo |
@@ -100,6 +106,16 @@ Thử trên ~50.000 tiêu đề ngày 09/12/2026 thấy bắt nhầm kênh tốt
 của Numberblocks, Tép Còi), "battle" (Battle of the Bands), "kiss" (Bluey, Sesame), "unboxing"
 (Sesame, CBeebies), "jealous" (bài dạy cảm xúc), viết HOA cả câu và nhiều emoji (VTV7 KIDS,
 Numberblocks). Claude vẫn soi bằng mắt.
+
+## Khi tiêu chí thay đổi: duyệt lại những gì đã cho qua
+Luật mới áp cả cho quyết định cũ. Sau mỗi lần đổi tiêu chí, chạy `ytkids reaudit` một lần:
+- **Chế độ duyệt nội dung:** mọi video đã duyệt (mọi ngày) được xét lại. Tiêu đề nay trượt luật thì được đánh
+  dấu gỡ ngay (và không bao giờ duyệt lại); số còn lại được liệt kê trong `runs/<ngày>/reaudit.json` kèm ảnh bìa
+  và ảnh dọc video. Xem lại từng video theo luật mới rồi trả lời bằng `ytkids rejudge FILE.json`
+  (`[{"id", "verdict": "pass"|"block", "reason"}]`). Lượt `ytkids recheck` hoặc `approve` kế tiếp bấm huy hiệu để
+  gỡ duyệt, các ngày sau cũng tiếp tục cho đến khi xong.
+- **Trang chủ:** video đã cho qua ở các lần quét trước mà nay trượt luật được đưa vào hàng chờ chặn, mỗi lượt chặn
+  vài video (MCP `reaudit_feed`). Kênh `ok` có tên trượt luật được liệt kê: kiểm tra lại bằng `channel_report`.
 
 ## Quy tắc chặn cả kênh
 Xét lần lượt:

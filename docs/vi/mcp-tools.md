@@ -15,7 +15,7 @@ chí. Giờ mỗi tool chỉ trả đúng thứ bước hiện tại cần, chi 
 | backlog | 99 nghìn ký tự | `blocking_queue(30)` | 4,5 nghìn |
 | tiêu chí | 8,7 nghìn ký tự | `search_rules(query)` | 1,3 nghìn mỗi mục |
 
-Claude Code còn hoãn nạp mô tả tool MCP (Tool Search): 15 mô tả (~8 nghìn ký tự) chỉ được nạp khi
+Claude Code còn hoãn nạp mô tả tool MCP (Tool Search): 16 mô tả (~8 nghìn ký tự) chỉ được nạp khi
 Claude tìm tới tool, nên phiên nào không dùng thì không tốn.
 
 Nguyên tắc khi thêm tool: ít tool, mỗi tool một việc trọn vẹn (không phải mỗi file một tool); mô tả
@@ -38,6 +38,7 @@ ngắn, nói rõ khi nào gọi; mặc định trả dòng gọn, có tool riên
 | `mark_blocked(items)` | ghi | ghi các mục đã chặn và kiểm chứng, bỏ khỏi backlog |
 | `unmark_blocked(ids)` | ghi | bỏ các mục phụ huynh đã mở chặn |
 | `backlog_add(items)` | ghi | xếp hàng video cũ xấu của kênh `ok` |
+| `reaudit_feed()` | ghi | sau khi đổi tiêu chí: video trang chủ từng cho qua nay trượt luật → hàng chờ chặn; kênh ok cần xem lại |
 | `promotion_candidates(per_channel)` | YouTube | video sạch 2–15 phút từ kênh `promote` + ảnh bìa |
 | `record_picks(video_ids)` | ghi | không đề xuất lại các video này |
 

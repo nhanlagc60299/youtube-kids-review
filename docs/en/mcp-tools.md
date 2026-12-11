@@ -15,7 +15,7 @@ Each tool now returns only what the current step needs, and details come on dema
 | backlog | 99 k chars | `blocking_queue(30)` | 4.5 k |
 | policy | 8.7 k chars | `search_rules(query)` | 1.3 k per section |
 
-Claude Code also defers MCP tool schemas (Tool Search): the 15 schemas (~8 k chars) load only when a
+Claude Code also defers MCP tool schemas (Tool Search): the 16 schemas (~8 k chars) load only when a
 tool is searched for, so they cost nothing in sessions that never use them.
 
 Design rules for new tools: few, task-level tools (not one per file); short descriptions that say
@@ -38,6 +38,7 @@ when to call them; compact rows by default and a details tool for the rest; `rea
 | `mark_blocked(items)` | write | record verified blocks, drop them from the backlog |
 | `unmark_blocked(ids)` | write | remove items the parent unblocked |
 | `backlog_add(items)` | write | queue old bad videos of an ok channel |
+| `reaudit_feed()` | write | after a criteria change: passed feed videos that fail a rule now → backlog; ok channels to re-check |
 | `promotion_candidates(per_channel)` | YouTube | clean 2–15 min videos from promote channels + thumbnails |
 | `record_picks(video_ids)` | write | never offer these candidates again |
 

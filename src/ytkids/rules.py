@@ -36,6 +36,14 @@ CATEGORIES = {
                               r"pj masks|wonder woman|\bthor\b"),
     "trailer": ("moderate", r"(?<!truck )(?<!semi )\btrailers?\b|\bteasers?\b|sneak peek|official clip|"
                             r"movie clip|phim chiếu rạp|\bra rạp\b|in theaters"),
+    # Parent's choice 11/12/2026: no cartoons (phim hoạt hình) – animated story/entertainment series and films.
+    # Animated LEARNING videos (letters, numbers, phonics: Numberblocks, Alphablocks…) are kept, see LEARNING.
+    "cartoon": ("moderate", r"hoạt hình|\bcartoons?\b|\banime\b|animated (series|movie|film|short|story)|"
+                            r"full (episodes?|movie)|"
+                            r"tom (and|&|và) jerry|peppa pig|heo peppa|paw patrol|đội chó cứu hộ|\bbluey\b|"
+                            r"masha (and|&|và)|doraemon|pok[eé]mon|conan|shin cậu bé|oggy|larva|robocar|"
+                            r"\btayo\b|thomas (and|&) friends|dora the explorer|mickey|minnie|frozen|disney|pixar|"
+                            r"\bmovie\b|\bphim\b(?! tài liệu)"),
     "bad_behavior": ("review", r"bé hư|ăn vạ|nói dối|ăn trộm|\bnaughty|bad baby|\bspoiled|\blying\b|\bstealing\b"),
     # Parent's choice 10/12/2026: vlog channels (family vlogs, kid influencers, toy reviews) are blocked whole.
     "vlog": ("style", r"(?<![a-z])vlogs?\b|review đồ chơi|toys? ?review|thử thách 24 ?(h|giờ)|"
@@ -50,6 +58,9 @@ ELSAGATE = re.compile(r"spider-?man|người nhện|\belsa\b|\bhulk\b|\bjoker\b|
 # Lessons ("không sợ tiêm" = not afraid of shots, "vì sao…" = why…, potty songs) are not distress/behavior/toilet.
 LESSON = re.compile(r"không sợ|không nên|xấu lắm|vì sao|tại sao|\bhọc\b|kỹ năng|dạy bé|\bwhy\b|learns?\b|"
                     r"don'?t cry|potty|đi bô|toilet (song|train)|vệ sinh cá nhân|rửa tay|wash.*hands|germs", re.I)
+# Animated learning videos are not "cartoon": the parent keeps them (decision 11/12/2026).
+LEARNING = re.compile(r"numberblocks|alphablocks|colourblocks|phonics|\babc\b|alphabet|chữ cái|bảng chữ|"
+                      r"\bđếm\b|\bcount(ing)?\b|\bnumbers?\b|\bhọc\b|dạy bé|\blearn", re.I)
 CHAPTER = re.compile(r"^\s*\(?((?:\d{1,2}:)?\d{1,2}:\d{2})\)?\s*[-–—|:]?\s*(.+?)\s*$", re.M)
 
 
@@ -59,6 +70,8 @@ def categories(title):
     out = [k for k, (_, rx) in CATEGORIES.items() if rx.search(title)]
     if LESSON.search(title):
         out = [c for c in out if c not in ("distress", "bad_behavior", "toilet_humor")]
+    if LEARNING.search(title):
+        out = [c for c in out if c != "cartoon"]
     if len({m.lower().replace(" ", "").replace("-", "") for m in ELSAGATE.findall(title)}) >= 2:
         out.append("elsagate")  # two or more superhero/princess characters in one title
     return out

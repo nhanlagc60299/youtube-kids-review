@@ -20,6 +20,8 @@ return compact answers on purpose: do not read the data files directly, ask the 
   Android app – read [references/approving.md](references/approving.md) first. Never approve a collection or a
   channel. Channels the parent approved whole still show all their videos, so the scan below still blocks there;
   skip step 5 (there are no recommendations to steer).
+- When the parent changes the criteria (e.g. "loại phim hoạt hình"), re-check what passed before: MCP
+  `reaudit_feed()` for the home feed, `ytkids reaudit` for approvals (see `search_rules("criteria change")`).
 
 ## Permissions
 The parent grants standing permission for this workflow: open Chrome (Claude in Chrome, signed in to

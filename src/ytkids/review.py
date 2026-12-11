@@ -154,6 +154,23 @@ def save_verdicts(verdicts):
     return {"saved": len(verdicts), "channels_to_block": cross}
 
 
+def reaudit_feed():
+    """The criteria changed: home-feed videos passed in earlier scans that fail a title rule now go to the backlog
+    (blocked a few per run), and `ok` channels whose name fails a rule are listed to look at again.
+    -> {"backlog": [items], "added": n, "channels": [{id, name, categories}]}"""
+    last = {}
+    for f in sorted((config.DATA / "runs").glob("*/feed_verdicts.json")):
+        for v in json.loads(f.read_text()):
+            if not v.get("reason", "").startswith(APP):
+                last[v["id"]] = v
+    items = [{"id": v["id"], "channel": v.get("channel") or "", "title": v["title"],
+              "reason": "new criteria: " + ", ".join(cats)}
+             for v in last.values() if v["verdict"] == "pass" and (cats := categories(v.get("title") or ""))]
+    chans = [{"id": c["id"], "name": c["name"], "categories": cats} for c in channels()
+             if c["status"] == "ok" and (cats := categories(c["name"]))]
+    return {"backlog": items, "added": backlog_add(items), "channels": chans}
+
+
 def set_channel(channel_id, name, status, note="", **extra):
     chans = channels()
     c = next((c for c in chans if c["id"] == channel_id), None)

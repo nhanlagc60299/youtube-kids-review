@@ -12,7 +12,10 @@
   ytkids review-tiles              look up the app's other tiles on YouTube and list those worth judging
                                    (captions, flags, storyboard sheets to look at)
   ytkids judge FILE.json           the verdicts: [{"id", "verdict": "pass"|"block", "reason"}] (then approve again)
-  ytkids undo ID REASON…           an approval was wrong: the next approve/recheck withdraws it in the app
+  ytkids undo ID REASON…           an approval was wrong (any day): the next approve/recheck withdraws it in the app
+  ytkids reaudit [--no-sheets]     the criteria changed: re-check every earlier approval (and passed feed videos);
+                                   rule failures are withdrawn, the rest listed with storyboards to look at again
+  ytkids rejudge FILE.json         verdicts on that list: [{"id", "verdict": "pass"|"block", "reason"}]
   ytkids recheck                   walk the app again without approving: which approvals are still there
   ytkids report [DIR]              write DIR/approvals.json for the review page (every approval run, with reasons)
 """
@@ -65,10 +68,20 @@ def main(argv=None):
         out(approve.judge(json.loads(Path(rest[0]).read_text())))
     elif cmd == "undo":
         print("to withdraw:", approve.undo(rest[0], " ".join(rest[1:]) or sys.exit("undo needs a reason")))
+    elif cmd == "reaudit":
+        feed = review.reaudit_feed()
+        print(f'home feed: {feed["added"]} passed videos fail the criteria now -> backlog; '
+              f'ok channels to check again: {[c["name"] for c in feed["channels"]]}')
+        r = approve.reaudit(sheets="--no-sheets" not in rest)
+        out([{k: v.get(k) for k in ("id", "channel", "title", "reason")} for v in r["withdraw"]])
+        print(f'-> {config.run_dir() / "reaudit.json"}: "rejudge" lists {len(r["rejudge"])} approvals to look at again')
+    elif cmd == "rejudge":
+        out(approve.rejudge(json.loads(Path(rest[0]).read_text())))
     elif cmd == "recheck":
         approve.run(0, rounds=1)
         st = approve.run_channels(0, per_channel=0)
-        print(f'{len(st["confirmed"])} of {st["approved"]} still approved; lost {st["lost"]}; not ours {st["foreign"]}')
+        print(f'{len(st["confirmed"])} of {st["approved"]} still approved; lost {st["lost"]}; not ours {st["foreign"]}; '
+              f'still to withdraw {list(st.get("withdraw", {}))}')
     elif cmd == "report":
         days, path = approve.report(), Path(rest[0] if rest else "reports") / "approvals.json"
         path.parent.mkdir(parents=True, exist_ok=True)
