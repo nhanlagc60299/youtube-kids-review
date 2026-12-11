@@ -30,6 +30,8 @@ LEARN = re.compile(r"numberblocks|alphablocks|abc|learn|count|phonics|chữ|số
 LONG_FLAGS = {"over_20_min", "long_no_chapters"}
 TABS = ("Shows", "Music", "Learning", "Explore")  # not "All"/"Collections": their "+" approves whole collections
 MODE = "Parent approval mode"
+PREVIEW = "Parent preview mode"  # menu > Preview: exactly what the child sees, every tile with its badge
+MENU = "Approve content menu"
 TO_CHANNEL = "double tap to navigate to channel"
 
 
@@ -55,7 +57,7 @@ def parse_tiles(xml_text):
         elif cur is not None and text and "dur" not in cur and re.fullmatch(r"\d+:\d+(:\d+)?", text):
             cur["dur"] = text
         elif cur is not None and "dur" in cur and "title" not in cur and text \
-                and text not in ("Home", "Search", "Your stuff", "Profile", "Parent approval mode"):
+                and text not in ("Home", "Search", "Your stuff", "Profile", MODE, PREVIEW):
             cur["title"], cur["at"] = text, box(n)
     return [t for t in out if "title" in t]
 
@@ -83,6 +85,11 @@ def find(xml_text, label):
     return None
 
 
+def banner(xml_text):
+    """Bounds of the black bar that covers the list in both parent modes, or None on the child's own screens."""
+    return find(xml_text, MODE) or find(xml_text, PREVIEW)
+
+
 def selected(xml_text, tab):
     """Is this tab the chosen one? Tapping it again would unselect it and go back to "All"."""
     return any(n.get("text") == tab and n.get("selected") == "true" for n in ET.fromstring(xml_text).iter("node"))
@@ -105,8 +112,8 @@ def channel_title(xml_text):
 def tappable(bounds, xml_text):
     """Centre of a "+" that nothing covers: above the mode banner and clear of the floating menu button."""
     x, y = (bounds[0] + bounds[2]) // 2, (bounds[1] + bounds[3]) // 2
-    banner, menu = find(xml_text, MODE), find(xml_text, "Approve content menu")
-    if not banner or y >= banner[1] - 10 or y < 10:
+    bar, menu = banner(xml_text), find(xml_text, MENU)
+    if not bar or y >= bar[1] - 10 or y < 10:
         return None
     if menu and menu[0] - 10 <= x <= menu[2] + 10 and menu[1] - 10 <= y <= menu[3] + 10:
         return None
@@ -141,7 +148,7 @@ class Phone:
         time.sleep(wait)
 
     def scroll(self, xml, up=False):
-        bottom = (find(xml, MODE) or [0, 800])[1]
+        bottom = (banner(xml) or [0, 800])[1]
         a, b = (int(bottom * 0.85), int(bottom * 0.3))[::-1 if up else 1]
         self.run("shell", "input", "swipe", "40", str(a), "40", str(b),
                  "120" if up else "500")  # left margin: no tile under it
@@ -161,6 +168,26 @@ class Phone:
                 time.sleep(2)
         raise WrongScreen(f'not in "{MODE}" – the parent has to open it')
 
+    def menu(self, item):
+        """Pick "Preview" or "Add more" in the approval menu (never "Done": it ends the parent's session). -> screen"""
+        for label in (MENU, item):
+            b = find(self.screen(), label)
+            if not b:
+                raise WrongScreen(f'no "{label}" – the parent has to open "{MODE}"')
+            self.tap((b[0] + b[2]) // 2, (b[1] + b[3]) // 2, 3 if label == MENU else 8)
+        xml = self.screen()
+        if ok := find(xml, "Got it"):  # a notice on the first preview
+            self.tap((ok[0] + ok[2]) // 2, (ok[1] + ok[3]) // 2, 3)
+            xml = self.screen()
+        return xml
+
+    def preview(self):
+        """The preview list now open, or stop."""
+        xml = self.screen()
+        if not find(xml, PREVIEW):
+            raise WrongScreen("left the preview")
+        return xml
+
     def open_tab(self, tab):
         """Top of a tab. The app sometimes drops the tabs and shows one mixed list: then that list, pulled down
         once more, which loads a new batch."""
@@ -173,6 +200,10 @@ class Phone:
         else:
             raise WrongScreen("cannot reach the top of the list")
         chip = find(xml, tab)
+        if not chip and find(xml, "Approved for you"):  # it fell back to the child's list, without any "+"
+            self.menu("Preview")
+            xml = self.menu("Add more")
+            chip = find(xml, tab)
         if not chip:
             self.scroll(xml, up=True)
             return self.browse()
@@ -732,4 +763,33 @@ def run(target=100, per_channel=8, scrolls=12, log=print):
     finally:
         config.save(path, state)
         phone.clean()
+    return state
+
+
+def check_preview(log=print):
+    """The quick re-check: go through the app's preview (what the child can watch now), note our approvals there and
+    withdraw the ones turned down. The list can miss a few approvals, so absent is not proof of gone. -> state"""
+    phone, path = Phone(), f"runs/{config.today()}/approve_cache.json"
+    config.run_dir()
+    state, seen, still = _load_state(path), set(), 0
+    phone.browse()
+    phone.menu("Preview")
+    try:
+        xml = phone.preview()
+        while still < 4:  # the next batch can take a few seconds
+            xml = withdraw(phone, phone.preview, state, log, xml)
+            note_badges(xml, state)
+            config.save(path, state)
+            new = {t["title"] for t in parse_tiles(xml)} - seen
+            still = 0 if new else still + 1
+            seen |= new
+            if still:
+                time.sleep(3)
+            phone.scroll(xml)
+            xml = phone.preview()
+    finally:
+        config.save(path, state)
+        phone.clean()
+    phone.menu("Add more")
+    log(f"preview: {len(seen)} videos")
     return state

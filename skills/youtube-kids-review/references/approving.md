@@ -43,7 +43,8 @@ Needs `YTKIDS_ADB` (path to adb) and, for BlueStacks Desktop, `YTKIDS_ADB_PORT=5
    current criteria (cartoon story/entertainment shows → block, animated learning videos pass) and run
    `ytkids rejudge FILE`. Then `ytkids recheck` withdraws them; what it could not reach stays on the list
    ("still to withdraw") for the next walk.
-7. `ytkids recheck`: walks the app without approving and records which approvals are still there, which were
+7. `ytkids recheck`: goes through the app's own preview (menu > Preview: exactly what the child can watch, ~190 videos
+   in 3–5 minutes), withdraws there, and walks the tabs only for withdrawals it did not find. It records which approvals are still there, which were
    lost, and which approved tiles are not ours (`foreign`: the parent, or a channel approved whole – tell them).
 8. Report – always, also when the target was not reached (next section).
 
@@ -84,3 +85,6 @@ The app is read as text (`uiautomator dump`), a fraction of the tokens of a scre
   tabs still loaded). Use the tabs and channel pages instead.
 - Not every video is on YouTube Kids; a missing one is not an error.
 - `input text` cannot type emoji or non-Latin text; search a distinctive ASCII part of the title.
+- **The app can fall back to the child's list** while the banner still says "Parent approval mode": no tabs, no "+".
+  Menu > Preview, then Add more, brings the tabs back without the parent (`open_tab` does this). Never press Done.
+  Search in approval mode found nothing, not even approved videos.

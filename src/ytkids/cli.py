@@ -16,7 +16,7 @@
   ytkids reaudit [--no-sheets]     the criteria changed: re-check every earlier approval (and passed feed videos);
                                    rule failures are withdrawn, the rest listed with storyboards to look at again
   ytkids rejudge FILE.json         verdicts on that list: [{"id", "verdict": "pass"|"block", "reason"}]
-  ytkids recheck                   walk the app again without approving: which approvals are still there
+  ytkids recheck                   go through the app's preview without approving: which approvals are still there
   ytkids report [DIR]              write DIR/approvals.json for the review page (every approval run, with reasons)
 """
 import json
@@ -78,7 +78,9 @@ def main(argv=None):
     elif cmd == "rejudge":
         out(approve.rejudge(json.loads(Path(rest[0]).read_text())))
     elif cmd == "recheck":
-        st = approve.run(0, per_channel=0)
+        st = approve.check_preview()
+        if st["withdraw"]:  # not in the preview: look for them in the tabs and on their channel pages
+            st = approve.run(0, per_channel=0)
         print(f'{len(st["confirmed"])} of {st["approved"] + len(st["earlier"])} seen again (the rest did not turn up today); lost badge {st["lost"]}; '
               f'not ours {st["foreign"]}; still to withdraw {list(st["withdraw"])}')
     elif cmd == "report":
