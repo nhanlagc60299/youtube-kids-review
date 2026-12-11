@@ -575,7 +575,9 @@ def report():
     {date, approved, confirmed, withdrawn, left_out: [{id, title, channel, minutes, reason}], auto: {group: n},
     foreign: [title]}. The CLI writes it to approvals.json, published next to the page's index.html."""
     index, days, gone = config.load("approve_index.json", {}), [], set()
+    again = set()  # seen again on that day or a later one
     for date, state in reversed(_runs()):
+        again |= set(state.get("confirmed", []))
         judged = config.load(f"runs/{date}/approve_review.json", {})
 
         def row(title, reason=""):
@@ -588,7 +590,7 @@ def report():
         days.append({
             "date": date,
             "approved": [row(t) for t, v in state["tiles"].items() if v[0] and t not in gone],
-            "confirmed": sum(state["tiles"].get(t, [False])[0] for t in state.get("confirmed", [])),
+            "confirmed": sum(v[0] and t in again - gone for t, v in state["tiles"].items()),
             "withdrawn": [row(t, v[1].removeprefix("withdrawn").removeprefix(": ")) for t, v in state["tiles"].items()
                           if v[1].startswith("withdrawn")],
             "left_out": [row(t) for t, r in judged.items() if r.get("accepted") is False],
