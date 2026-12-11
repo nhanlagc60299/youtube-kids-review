@@ -211,6 +211,7 @@ class Approve(unittest.TestCase):
                 config.save("runs/2026-12-01/approve_review.json", {
                     "Peppa Pig Full Episodes": {"id": "p", "dur": "8:00", "channel": "K"},
                     "Bé học đếm": {"id": "c", "dur": "3:02", "channel": "K"}, "Gone": {"id": "x", "dur": "1:00"}})
+                config.save("blocked.json", [{"id": "p", "title": "Peppa Pig Full Episodes"}])  # blocked on the web, still in the app
                 config.save("runs/2026-12-02/approve_cache.json", {"approved": 0, "tiles": {"Gone": [False, "withdrawn: dark"]}})
                 self.assertEqual({v["id"] for v in approve.approved_videos()}, {"p", "c"})  # "Gone" was withdrawn later
                 r = approve.reaudit(sheets=False, log=lambda *_: None)

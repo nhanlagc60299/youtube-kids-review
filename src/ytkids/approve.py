@@ -444,12 +444,15 @@ def reaudit(sheets=True, workers=4, log=print):
     withdrawn at once; the others come back with thumbnail and storyboard for Claude to look at again and
     answer with rejudge(). -> {"withdraw": [...], "rejudge": [...]}, kept in runs/<date>/reaudit.json"""
     bad, withdraw_now, again = rejected_ids(), [], []
+    waiting = _load_state(f"runs/{config.today()}/approve_cache.json")["withdraw"]
     for v in approved_videos():
-        if v["id"] in bad:
-            continue  # already turned down, waiting for the walk
+        if v["title"] in waiting:
+            continue  # already marked, the next walk withdraws it
         cats = categories(v["title"])
         if cats or title_screen(v["title"], v["dur"] or "0:00"):
             withdraw_now.append(v | {"reason": "new criteria: " + (", ".join(cats) or "title")})
+        elif v["id"] in bad:  # turned down elsewhere (home feed, blocked on the web): the app still shows it
+            withdraw_now.append(v | {"reason": "turned down in another scan"})
         else:
             again.append(v)
 
