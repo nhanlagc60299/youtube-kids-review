@@ -1,6 +1,6 @@
 [project]
 name = "ytkids"
-version = "0.1.0"
+version = "0.2.0"
 description = "Review a child's YouTube Kids home feed against a family policy – CLI + MCP server for Claude"
 readme = "README.md"
 license = "MIT"

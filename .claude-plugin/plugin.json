@@ -1,6 +1,6 @@
 {
   "name": "youtube-kids-review",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Daily review of a child's YouTube Kids home feed: pre-checks videos against a family policy, blocks bad videos/channels through Claude in Chrome, and steers recommendations with good videos. Bilingual (English/Vietnamese).",
   "author": {
     "name": "youtube-kids-review contributors"
