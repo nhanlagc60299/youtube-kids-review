@@ -63,8 +63,8 @@ channels `ok`; page decision `ok`, reason + "(unblocked at parent's request <dat
 between unblock-all and re-blocking; if forced to, list what is exposed in the report.
 
 ### 4. Block
-Order: page channels `pending` → page videos `pending` → `blocking_queue(30)`. Block each as in
-references/blocking.md, verify "can't play", then `mark_blocked([...])` (`not_on_youtube_kids: true`
+Order: page channels `pending` → page videos `pending` → `blocking_queue(100)`. Block videos with the
+fast script in references/blocking.md (about 10 s each), verify "can't play" in one pass, then `mark_blocked([...])` (`not_on_youtube_kids: true`
 when it was never playable) and set the page decision `blocked`.
 
 **Re-scan after blocking.** YouTube Kids refills every blocked tile at once with videos nobody has judged
