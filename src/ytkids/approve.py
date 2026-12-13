@@ -112,6 +112,13 @@ def left_mode(xml_text, windows=""):
     return bool(find(xml_text, "Approved for you")) or "ProfileSettingsActivity" in "".join(focus)
 
 
+def backable(xml_text):
+    """Screens Back safely leaves for the list: a playing video, the search page, a channel page."""
+    return any(find(xml_text, label) for label in ("Clear query", "Search YouTube Kids")) or any(
+        n.get("content-desc", "").endswith(TO_CHANNEL) or n.get("resource-id", "").endswith("/channel_title")
+        for n in ET.fromstring(xml_text).iter("node"))
+
+
 def channel_title(xml_text):
     """Name on a channel page, None on any other screen."""
     return next((n.get("text") for n in ET.fromstring(xml_text).iter("node")
@@ -177,9 +184,13 @@ class Phone:
             home = find(xml, "Home") if find(xml, MODE) and not channel_title(xml) else None
             if home:
                 self.tap((home[0] + home[2]) // 2, (home[1] + home[3]) // 2, 3)
-            else:
+            elif backable(xml):
+                (config.run_dir() / "before_back.xml").write_text(xml)  # the last screen Back was pressed on
                 self.run("shell", "input", "keyevent", "KEYCODE_BACK")
                 time.sleep(2)
+            else:  # Back from the browse list itself opens the profile settings and ends approval mode (13/12/2026)
+                (config.run_dir() / f"unknown_{time.strftime('%H%M%S')}.xml").write_text(xml)
+                raise WrongScreen("unknown screen, saved for a look – nothing pressed")
         raise WrongScreen(f'not in "{MODE}" – the parent has to open it')
 
     def menu(self, item):

@@ -492,3 +492,13 @@ class LeftModeTest(unittest.TestCase):
         self.assertTrue(left_mode(node.format("Approved for you")))
         self.assertTrue(left_mode(node.format("x"), "mCurrentFocus=Window{1 u0 com.google.android.apps.youtube.kids/.settings.parent.ProfileSettingsActivity}"))
         self.assertFalse(left_mode(node.format("Parent approval mode"), "MainActivity"))
+
+
+class BackableTest(unittest.TestCase):
+    def test_backable(self):
+        from ytkids.approve import backable
+        node = '<hierarchy><node text="{}" content-desc="{}" resource-id="{}" bounds="[0,0][10,10]"/></hierarchy>'
+        self.assertTrue(backable(node.format("", "Video - double tap to navigate to channel", "")))
+        self.assertTrue(backable(node.format("Clear query", "", "")))
+        self.assertTrue(backable(node.format("Kids", "", "com.google.android.apps.youtube.kids:id/channel_title")))
+        self.assertFalse(backable(node.format("Parent approval mode", "", "")))
