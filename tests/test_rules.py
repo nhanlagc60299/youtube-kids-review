@@ -524,3 +524,12 @@ class ChannelTileTest(unittest.TestCase):
 
     def test_channel_page(self):
         self.assertEqual(approve.channel_title(self.PAGE.format(k=self.K)), "Some Channel")
+
+
+class PlayerBackTest(unittest.TestCase):
+    def test_player_without_controls_is_backable(self):
+        # 13/12/2026: the player with its controls hidden shows no "navigate to channel" button
+        xml = ('<hierarchy><node resource-id="com.google.android.apps.youtube.kids:id/watch_player" '
+               'content-desc="full screen video player" bounds="[0,0][1920,1080]"/>'
+               '<node text="Parent approval mode" bounds="[0,888][1920,928]"/></hierarchy>')
+        self.assertTrue(approve.backable(xml))
