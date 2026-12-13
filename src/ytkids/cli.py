@@ -20,8 +20,8 @@
   ytkids report [DIR]              write DIR/approvals.json for the review page (every approval run, with reasons)
   ytkids ledger                    bring approved.json (the family's own list: core + seasonal) up to date, show counts
   ytkids restore [N]               the app lost approvals (recheck said so): approve the missing ones again, no new judging
-  ytkids backup [DIR]              snapshot the decisions to <data>/backups and DIR (or profile.backup_dir); a git
-                                   repository there (keep it private) is committed and pushed
+  ytkids backup [DIR]              snapshot the decisions to <data>/backups and DIR (or profile.backup_dir, e.g. a
+                                   Google Drive folder); a git repository there (keep it private) is also pushed
   ytkids backup-restore DIR        copy a backup back into the data folder (never over newer files)
   ytkids seasons                   holidays open now or within 4 weeks
   ytkids seasonal SEASON           find videos about an open season on trusted channels -> review-tiles, then judge

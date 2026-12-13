@@ -4,7 +4,7 @@ The app's approval list can be cleared at any time (content setting changed, pro
 This ledger is the source of truth: every video the parent wants approved, which list it is on ("core" all year,
 or "seasonal" with its season) and when the app last showed it as approved. `recheck` compares the app with it
 and flags a cleared list; `ytkids restore` approves the missing videos again without judging them again;
-`ytkids backup` copies it (and the other decisions) out of the machine.
+`ytkids backup` copies it (and the other decisions) out of the machine, e.g. into a Google Drive folder.
 
 approved.json: {"videos": {id: {title, dur, channel, list, season, want, approved_on, last_seen}},
                 "checks": [{date, expected, seen, cleared}]}
@@ -88,25 +88,32 @@ def check(state):
 
 def backup(dest=None, log=print):
     """Copy the family's decisions out of the data folder: a dated snapshot in <data>/backups (last KEEP days),
-    and, when profile.backup_dir (or $YTKIDS_BACKUP) is set, into that folder. If that folder is a git repository
-    (a private one!), commit and push it. -> the files copied"""
+    and, when profile.backup_dir (or $YTKIDS_BACKUP) is set, into that folder: the latest files at its top and
+    dated snapshots in its history/ (last KEEP). Point it at a synced cloud folder, e.g. Google Drive for desktop
+    (~/Library/CloudStorage/GoogleDrive-…/My Drive/ytkids-backup). If the folder is a git repository (a private
+    one!), it is also committed and pushed. -> the files copied"""
     rebuild()
     names = [n for n in FILES if (config.DATA / n).exists()]
-    snap = config.DATA / "backups" / config.today()
-    snap.mkdir(parents=True, exist_ok=True)
-    for n in names:
-        shutil.copy2(config.DATA / n, snap / n)
-    for old in sorted(p for p in (config.DATA / "backups").iterdir() if p.is_dir())[:-KEEP]:
-        shutil.rmtree(old)
+
+    def snapshot(root):
+        snap = root / config.today()
+        snap.mkdir(parents=True, exist_ok=True)
+        for n in names:
+            shutil.copy2(config.DATA / n, snap / n)
+        for old in sorted(p for p in root.iterdir() if p.is_dir())[:-KEEP]:
+            shutil.rmtree(old)
+
+    snapshot(config.DATA / "backups")
     dest = dest or config.profile().get("backup_dir") or os.environ.get("YTKIDS_BACKUP")
     if dest:
         dest = Path(dest).expanduser()
         dest.mkdir(parents=True, exist_ok=True)
         for n in names:
             shutil.copy2(config.DATA / n, dest / n)
+        snapshot(dest / "history")
         if (dest / ".git").exists():
             git = lambda *a: subprocess.run(["git", "-C", str(dest), *a], capture_output=True, text=True)
-            git("add", *names)
+            git("add", *names, "history")
             if git("diff", "--cached", "--quiet").returncode:
                 git("commit", "-m", f"backup {dt.datetime.now():%Y-%m-%d %H:%M}")
                 if git("remote").stdout.strip():

@@ -49,7 +49,8 @@ Needs `YTKIDS_ADB` (path to adb) and, for BlueStacks Desktop, `YTKIDS_ADB_PORT=5
 8. Report – always, also when the target was not reached (next section).
 9. After `recheck` read the `ledger:` line. "WARNING: … looks cleared" → tell the parent the app lost its approval
    list, then `ytkids restore` (approves the ledger's videos again, no new judging) and `ytkids recheck`.
-   End every run with `ytkids backup` (the decisions leave the machine; see docs/en/approval-mode.md).
+   End every run with `ytkids backup` (to `profile.backup_dir`, a Google Drive for desktop folder: the decisions
+   leave the machine; see docs/en/approval-mode.md).
 
 ## Seasons (core and seasonal lists)
 `approved.json` in the data folder is the family's list; the app only shows it. Core videos stay all year;

@@ -44,5 +44,9 @@ Trong mùa chỉ từ của chính dịp đó được qua bước lọc tiêu �
 - `ytkids recheck` so bản xem trước của app với sổ. Nếu thấy dưới 20% số video đáng lẽ được duyệt (khi có từ 20
   video trở lên), lệnh in cảnh báo: báo phụ huynh, rồi `ytkids restore` duyệt lại các video thiếu, không chấm lại.
 - `ytkids backup [DIR]` giữ ảnh chụp hằng ngày trong `<data>/backups` (30 ngày) và chép các quyết định sang DIR
-  hoặc `profile.backup_dir`. Nếu thư mục đó là một repo git thì commit và push: dùng một repo **riêng tư** riêng,
-  không bao giờ dùng repo này. `ytkids backup-restore DIR` chép bản sao lưu về thư mục dữ liệu mới.
+  hoặc `profile.backup_dir`: bản mới nhất ở ngay thư mục đó, ảnh chụp theo ngày trong `history/` (30 ngày). Trỏ nó
+  vào một thư mục đồng bộ đám mây, ví dụ **Google Drive for desktop** trên Mac:
+  `"backup_dir": "~/Library/CloudStorage/GoogleDrive-<tài khoản>/My Drive/ytkids-backup"`, app Drive tự tải lên,
+  không thêm thư viện. (Nếu thư mục là repo git thì cũng commit và push: khi đó dùng repo **riêng tư** riêng,
+  không bao giờ dùng repo này.) `ytkids backup-restore DIR` chép bản sao lưu (thư mục đó hoặc một ngày trong
+  `history/`) về thư mục dữ liệu mới.

@@ -464,6 +464,7 @@ class Ledger(unittest.TestCase):
                 names = ledger.backup(dest, log=lambda *a: None)
             self.assertIn("approved.json", names)
             self.assertTrue((config.DATA / "backups/2026-12-13/approve_index.json").exists())
+            self.assertTrue((Path(dest) / "history/2026-12-13/approved.json").exists())
             log = subprocess.run(["git", "-C", dest, "log", "--oneline"], capture_output=True, text=True).stdout
             self.assertIn("backup", log)
             (config.DATA / "approved.json").unlink()

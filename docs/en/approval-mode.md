@@ -47,5 +47,9 @@ In a season only that holiday's own words pass the title screen ("christmas", "s
   show up (with 20 or more expected), it prints a warning: tell the parent, then `ytkids restore` approves
   the missing videos again, without judging them again.
 - `ytkids backup [DIR]` keeps a daily snapshot in `<data>/backups` (30 days) and copies the decisions to DIR or
-  `profile.backup_dir`. If that folder is a git repository it is committed and pushed: use a **private**
-  repository of its own, never this one. `ytkids backup-restore DIR` copies a backup back into a new data folder.
+  `profile.backup_dir`: the latest files at the top, dated snapshots in `history/` (30 days). Point it at a
+  synced cloud folder, e.g. **Google Drive for desktop** on the Mac:
+  `"backup_dir": "~/Library/CloudStorage/GoogleDrive-<account>/My Drive/ytkids-backup"` – the Drive app uploads it,
+  no extra dependency. (A folder that is a git repository is also committed and pushed: then a **private**
+  repository of its own, never this one.) `ytkids backup-restore DIR` copies a backup (that folder or one of its
+  `history/` days) back into a new data folder.
