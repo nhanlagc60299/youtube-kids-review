@@ -115,14 +115,17 @@ def left_mode(xml_text, windows=""):
 def backable(xml_text):
     """Screens Back safely leaves for the list: a playing video, the search page, a channel page."""
     return any(find(xml_text, label) for label in ("Clear query", "Search YouTube Kids")) or any(
-        n.get("content-desc", "").endswith(TO_CHANNEL) or n.get("resource-id", "").endswith("/channel_title")
-        for n in ET.fromstring(xml_text).iter("node"))
+        n.get("content-desc", "").endswith(TO_CHANNEL) for n in ET.fromstring(xml_text).iter("node")) or bool(
+        channel_title(xml_text))
 
 
 def channel_title(xml_text):
     """Name on a channel page, None on any other screen."""
-    return next((n.get("text") for n in ET.fromstring(xml_text).iter("node")
-                 if n.get("resource-id", "").endswith("/channel_title")), None)
+    root = ET.fromstring(xml_text)
+    tiles = {id(c) for f in root.iter("node") if f.get("resource-id", "").endswith("/tile_footer")
+             for c in f}  # a channel tile in the browse list carries a channel_title too (13/12/2026)
+    return next((n.get("text") for n in root.iter("node")
+                 if n.get("resource-id", "").endswith("/channel_title") and id(n) not in tiles), None)
 
 
 def tappable(bounds, xml_text):

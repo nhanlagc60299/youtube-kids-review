@@ -502,3 +502,25 @@ class BackableTest(unittest.TestCase):
         self.assertTrue(backable(node.format("Clear query", "", "")))
         self.assertTrue(backable(node.format("Kids", "", "com.google.android.apps.youtube.kids:id/channel_title")))
         self.assertFalse(backable(node.format("Parent approval mode", "", "")))
+
+
+class ChannelTileTest(unittest.TestCase):
+    """13/12/2026: a channel tile in the browse list made browse() think it was on a channel page and press Back,
+    which ends approval mode."""
+    K = "com.google.android.apps.youtube.kids:id/"
+    LIST = ('<hierarchy><node resource-id="{k}recycler_view" bounds="[0,0][1920,1080]">'
+            '<node resource-id="{k}tile_footer" bounds="[66,807][638,910]">'
+            '<node text="Some Channel" resource-id="{k}channel_title" bounds="[66,809][638,869]"/></node></node>'
+            '<node text="Parent approval mode" bounds="[0,888][1920,928]"/>'
+            '<node content-desc="Home" selected="true" bounds="[0,928][480,1080]"/></hierarchy>')
+    PAGE = ('<hierarchy><node text="Some Channel" resource-id="{k}channel_title" bounds="[200,100][800,160]"/>'
+            '<node text="Parent approval mode" bounds="[0,888][1920,928]"/></hierarchy>')
+
+    def test_tile_is_not_a_channel_page(self):
+        xml = self.LIST.format(k=self.K)
+        self.assertIsNone(approve.channel_title(xml))
+        self.assertTrue(approve.on_browse(xml))
+        self.assertFalse(approve.backable(xml))
+
+    def test_channel_page(self):
+        self.assertEqual(approve.channel_title(self.PAGE.format(k=self.K)), "Some Channel")
