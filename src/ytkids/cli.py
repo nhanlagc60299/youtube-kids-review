@@ -18,13 +18,21 @@
   ytkids rejudge FILE.json         verdicts on that list: [{"id", "verdict": "pass"|"block", "reason"}]
   ytkids recheck                   go through the app's preview without approving: which approvals are still there
   ytkids report [DIR]              write DIR/approvals.json for the review page (every approval run, with reasons)
+  ytkids ledger                    bring approved.json (the family's own list: core + seasonal) up to date, show counts
+  ytkids restore [N]               the app lost approvals (recheck said so): approve the missing ones again, no new judging
+  ytkids backup [DIR]              snapshot the decisions to <data>/backups and DIR (or profile.backup_dir, e.g. a
+                                   Google Drive folder); a git repository there (keep it private) is also pushed
+  ytkids backup-restore DIR        copy a backup back into the data folder (never over newer files)
+  ytkids seasons                   holidays open now or within 4 weeks
+  ytkids seasonal SEASON           find videos about an open season on trusted channels -> review-tiles, then judge
+                                   with "season": SEASON (seasonal list: withdrawn when the season ends)
 """
 import json
 import shutil
 import sys
 from pathlib import Path
 
-from . import approve, config, policy, review, youtube
+from . import approve, config, ledger, policy, review, seasons, youtube
 from .rules import categories
 
 
@@ -83,6 +91,10 @@ def main(argv=None):
             st = approve.run(0, per_channel=0)
         print(f'{len(st["confirmed"])} of {st["approved"] + len(st["earlier"])} seen again (the rest did not turn up today); lost badge {st["lost"]}; '
               f'not ours {st["foreign"]}; still to withdraw {list(st["withdraw"])}')
+        c = ledger.check(st)
+        print(f'ledger: {c["seen"]} of {c["expected"]} expected approvals seen in the app')
+        if c["cleared"]:
+            print("WARNING: the app's approval list looks cleared. Tell the parent, then run `ytkids restore`.")
     elif cmd == "report":
         days, path = approve.report(), Path(rest[0] if rest else "reports") / "approvals.json"
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -91,6 +103,25 @@ def main(argv=None):
             print(f'{d["date"]}: approved {len(d["approved"])} (seen again {d["confirmed"]}), withdrawn {len(d["withdrawn"])}, '
                   f'left out {len(d["left_out"])}, rejected automatically {sum(d["auto"].values())}')
         print(f"-> {path}")
+    elif cmd == "ledger":
+        led = ledger.rebuild()
+        want = ledger.expected(led)
+        print(f'{len(want)} to keep approved now: {sum(v["list"] == "core" for v in want.values())} core, '
+              f'{sum(v["list"] == "seasonal" for v in want.values())} seasonal; '
+              f'{sum(v["want"] == "withdrawn" for v in led["videos"].values())} withdrawn; last checks {led["checks"][-3:]}')
+    elif cmd == "restore":
+        missing = len(ledger.expected()) - (ledger.load()["checks"] or [{"seen": 0}])[-1]["seen"]
+        st = approve.run(int(rest[0]) if rest else max(missing, 1))
+        print(f'approved again {st["approved"]}; run `ytkids recheck` to compare with the ledger')
+    elif cmd == "backup":
+        print("backed up:", ", ".join(ledger.backup(rest[0] if rest else None)))
+    elif cmd == "backup-restore":
+        print("restored:", ", ".join(ledger.restore_files(rest[0])) or "nothing (data folder is newer)")
+    elif cmd == "seasons":
+        out(seasons.upcoming())
+    elif cmd == "seasonal":
+        print(f"{approve.seasonal_candidates(rest[0])} videos to inspect: run `ytkids review-tiles`, "
+              f'then judge them with "season": "{rest[0]}"')
     elif cmd == "approve":
         target = int(rest[0]) if rest else 100
         st = approve.run(target)

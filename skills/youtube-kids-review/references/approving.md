@@ -47,6 +47,22 @@ Needs `YTKIDS_ADB` (path to adb) and, for BlueStacks Desktop, `YTKIDS_ADB_PORT=5
    in 3–5 minutes), withdraws there, and walks the tabs only for withdrawals it did not find. It records which approvals are still there, which were
    lost, and which approved tiles are not ours (`foreign`: the parent, or a channel approved whole – tell them).
 8. Report – always, also when the target was not reached (next section).
+9. After `recheck` read the `ledger:` line. "WARNING: … looks cleared" → tell the parent the app lost its approval
+   list, then `ytkids restore` (approves the ledger's videos again, no new judging) and `ytkids recheck`.
+   End every run with `ytkids backup` (to `profile.backup_dir`, a Google Drive for desktop folder: the decisions
+   leave the machine; see docs/en/approval-mode.md).
+
+## Seasons (core and seasonal lists)
+`approved.json` in the data folder is the family's list; the app only shows it. Core videos stay all year;
+seasonal ones only around their holiday and are withdrawn after it (they stay judged good for next year).
+- Run `ytkids seasons` at the start of a run. A season open or opening within 4 weeks with few seasonal
+  approvals → `ytkids seasonal SEASON`, then `review-tiles` as usual.
+- When judging a video about that holiday, add `"season": "SEASON"` to its verdict. A song about snow that fits
+  all winter is still seasonal; a counting video that only shows a lantern once is core (no season).
+- Same bar as always. In season only the holiday's own words pass the title screen. Christmas: songs, snowmen,
+  decorations, sharing – no scary Santa, Krampus, gift hauls or unboxing. Vu Lan: gratitude to parents only –
+  hungry ghosts (cô hồn) and offerings to them are never approved. Tết: no gambling (bầu cua, cards) or
+  firecrackers. Halloween has no season.
 
 ## Report
 Same template every time: the parent's review page. Never write a report file by hand.
