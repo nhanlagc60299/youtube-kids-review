@@ -17,5 +17,9 @@
  "review_page": {
   "artifact_slug": "",
   "url": ""
- }
+ },
+ "seasons": {
+  "off": []
+ },
+ "backup_dir": ""
 }

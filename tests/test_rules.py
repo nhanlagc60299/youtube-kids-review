@@ -371,3 +371,100 @@ class Approve(unittest.TestCase):
         self.assertEqual(state["tiles"]["Bad"], [False, "withdrawn: dark"])
         approve.withdraw(Fake(), lambda: screens[0], state, lambda *_: None)
         self.assertEqual(len(taps), 1)  # nothing left to undo: no tap, or it would approve again
+
+
+class Seasons(unittest.TestCase):
+    def test_lunar_dates(self):
+        from ytkids import seasons
+        for (d, m, y), want in (((1, 1, 2025), "2025-01-29"), ((1, 1, 2026), "2026-02-17"), ((1, 1, 2027), "2027-02-06"),
+                                ((1, 1, 2028), "2028-01-26"), ((15, 8, 2025), "2025-10-06"), ((15, 8, 2026), "2026-09-25"),
+                                ((15, 7, 2025), "2025-09-06"), ((10, 3, 2026), "2026-04-26")):
+            self.assertEqual(seasons.lunar_to_solar(d, m, y).isoformat(), want)
+
+    def test_windows_and_titles(self):
+        import datetime as dt
+        from ytkids import seasons
+        dec, jul = dt.date(2026, 12, 13), dt.date(2026, 7, 1)
+        self.assertEqual(seasons.active(dec), ["christmas"])
+        self.assertEqual(seasons.window("tet", dec), (dt.date(2027, 1, 16), dt.date(2027, 2, 20)))
+        self.assertIn("tet", seasons.active(dt.date(2027, 2, 10)))
+        with mock.patch.object(config, "today", return_value="2026-12-13"):
+            self.assertIsNone(approve.title_screen("Jingle Bells | Christmas Songs for Kids", "3:00"))
+            self.assertEqual(approve.title_screen("Scary Christmas Zombie", "3:00"), "title")  # other words still count
+            self.assertEqual(approve.title_screen("Santa Prank", "3:00"), "title")
+        with mock.patch.object(config, "today", return_value="2026-07-01"):
+            self.assertEqual(approve.title_screen("Jingle Bells | Christmas Songs for Kids", "3:00"), "title")
+        with mock.patch.object(config, "today", return_value="2026-08-25"):
+            self.assertEqual(approve.title_screen("Cúng cô hồn rằm tháng 7", "3:00"), "title")  # never, even in Vu Lan
+        with mock.patch.object(config, "profile", return_value={"seasons": {"off": ["christmas"]}}):
+            self.assertEqual(seasons.active(dec), [])
+
+
+class Ledger(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.old, config.DATA = config.DATA, Path(self.tmp.name)
+
+    def tearDown(self):
+        config.DATA = self.old
+        self.tmp.cleanup()
+
+    def approve_two(self, day):
+        config.save(f"runs/{day}/approve_review.json", {
+            "Count to 10": {"title": "Count to 10", "dur": "3:00", "id": "c", "channel": "K", "reject": None,
+                            "accepted": True, "why": "calm"},
+            "Jingle Bells": {"title": "Jingle Bells", "dur": "2:00", "id": "x", "channel": "K", "reject": None,
+                             "accepted": True, "why": "song", "season": "christmas"}})
+        config.save(f"runs/{day}/approve_cache.json", {"approved": 2, "dur": {"Count to 10": "3:00", "Jingle Bells": "2:00"},
+                                                      "tiles": {"Count to 10": [True, "approved"], "Jingle Bells": [True, "approved"]}})
+        config.save("approve_index.json", {"count to 10": [[180, "c", "reviewed: K"]], "jingle bells": [[120, "x", "reviewed: K"]]})
+
+    def test_core_and_seasonal(self):
+        from ytkids import ledger
+        self.approve_two("2026-12-10")
+        with mock.patch.object(config, "today", return_value="2026-12-13"):
+            led = ledger.rebuild()
+            self.assertEqual({k: v["list"] for k, v in led["videos"].items()}, {"c": "core", "x": "seasonal"})
+            self.assertEqual(set(ledger.expected()), {"c", "x"})
+            self.assertEqual(approve.off_season(), {})
+            self.assertEqual(set(approve.approvable()), {"count to 10", "jingle bells"})
+        with mock.patch.object(config, "today", return_value="2027-01-05"):  # Christmas is over
+            self.assertEqual(set(ledger.expected()), {"c"})
+            self.assertEqual(approve.off_season(), {"Jingle Bells": "off season (christmas)"})
+            self.assertEqual(approve._load_state("none")["withdraw"], {"Jingle Bells": "off season (christmas)"})
+            self.assertEqual(set(approve.approvable()), {"count to 10"})
+            config.save("runs/2027-01-05/approve_cache.json", {"approved": 0, "tiles": {"Jingle Bells": [False, "withdrawn: off season (christmas)"]}})
+            led = ledger.rebuild()
+            self.assertEqual(led["videos"]["x"]["want"], "approved")  # still good: next December it comes back
+            self.assertEqual(approve.off_season(), {})
+        with mock.patch.object(config, "today", return_value="2027-12-05"):
+            self.assertIn("jingle bells", approve.approvable())
+
+    def test_cleared_list(self):
+        from ytkids import ledger
+        config.save("runs/2026-12-10/approve_review.json", {})
+        config.save("runs/2026-12-10/approve_cache.json", {"approved": 30, "tiles": {f"V{i}": [True, "approved"] for i in range(30)}})
+        config.save("approve_index.json", {f"v{i}": [[60, f"id{i}", "reviewed: K"]] for i in range(30)})
+        with mock.patch.object(config, "today", return_value="2026-12-13"):
+            c = ledger.check({"confirmed": ["V1", "V2", "V3"]})
+            self.assertEqual((c["expected"], c["seen"], c["cleared"]), (30, 3, True))
+            c = ledger.check({"confirmed": [f"V{i}" for i in range(25)]})
+            self.assertFalse(c["cleared"])
+            self.assertEqual(ledger.load()["videos"]["id1"]["last_seen"], "2026-12-13")
+
+    def test_backup(self):
+        import subprocess
+        from ytkids import ledger
+        self.approve_two("2026-12-10")
+        with tempfile.TemporaryDirectory() as dest:
+            subprocess.run(["git", "init", "-q", dest], check=True)
+            subprocess.run(["git", "-C", dest, "config", "user.email", "t@t"], check=True)
+            subprocess.run(["git", "-C", dest, "config", "user.name", "t"], check=True)
+            with mock.patch.object(config, "today", return_value="2026-12-13"):
+                names = ledger.backup(dest, log=lambda *a: None)
+            self.assertIn("approved.json", names)
+            self.assertTrue((config.DATA / "backups/2026-12-13/approve_index.json").exists())
+            log = subprocess.run(["git", "-C", dest, "log", "--oneline"], capture_output=True, text=True).stdout
+            self.assertIn("backup", log)
+            (config.DATA / "approved.json").unlink()
+            self.assertEqual(ledger.restore_files(dest), ["approved.json"])

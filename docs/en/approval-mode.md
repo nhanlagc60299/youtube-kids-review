@@ -26,3 +26,26 @@ the ones that fail.
 Driving the app: run YouTube Kids in an Android emulator (BlueStacks Desktop works) and let Claude read the
 screen as text over ADB (`uiautomator dump`), which uses far fewer tokens than screenshots. A mobile
 automation MCP such as [mobile-mcp](https://github.com/mobile-next/mobile-mcp) can do the same.
+
+## Two lists: core and seasonal
+The app's approval list is not a safe place: changing the content setting, recreating the profile or resetting
+the app can clear it. The family's own list is `approved.json` in the data folder; the app only shows it.
+- **core**: approved all year.
+- **seasonal**: approved only around a holiday (Tết, Mid-Autumn, 1 June, 20 November, Christmas, Vu Lan
+  (gratitude to mothers only), back to school, summer…; dates in `src/ytkids/seasons.py`, lunar dates computed
+  for UTC+7). When the season ends, the next walk withdraws them; they stay judged good and come back the next
+  year without a new judgment. Turn a holiday off with `profile.seasons.off`, e.g. `["christmas"]`.
+  Halloween has no season, and the dark side of holidays (hungry ghosts, Krampus, gambling, firecrackers) is
+  never approved.
+
+Commands: `ytkids seasons` (open or within 4 weeks) → `ytkids seasonal SEASON` (videos about it on trusted
+channels) → `review-tiles` → `judge` with `"season": "SEASON"` on each seasonal pass → `approve`.
+In a season only that holiday's own words pass the title screen ("christmas", "santa"); every other gate stays.
+
+## Cleared list, restore and backup
+- `ytkids recheck` compares the app's preview with the ledger. If fewer than 20% of the expected approvals
+  show up (with 20 or more expected), it prints a warning: tell the parent, then `ytkids restore` approves
+  the missing videos again, without judging them again.
+- `ytkids backup [DIR]` keeps a daily snapshot in `<data>/backups` (30 days) and copies the decisions to DIR or
+  `profile.backup_dir`. If that folder is a git repository it is committed and pushed: use a **private**
+  repository of its own, never this one. `ytkids backup-restore DIR` copies a backup back into a new data folder.

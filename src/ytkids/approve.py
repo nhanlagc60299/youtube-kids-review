@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 
-from . import config, review, youtube
+from . import config, review, seasons, youtube
 from .language import title_languages
 from .rules import categories, flags as video_flags, is_bad
 from .transcript import Unavailable, fetch, speech, video_info, ytdlp
@@ -66,7 +66,10 @@ def title_screen(title, dur):
     """Cheap pre-check before any network call. -> reason it fails, or None."""
     if minutes(dur) > MAX_MINUTES:
         return "longer than 25 minutes"
-    if SKIP.search(title) or categories(title) or is_bad(title):
+    if seasons.ALWAYS_SKIP.search(title):
+        return "title"
+    words = seasons.let_through(title)  # a holiday's own words pass in its season; every other word still counts
+    if SKIP.search(words) or categories(words) or is_bad(words):
         return "title"
     return None
 
@@ -397,12 +400,15 @@ def review_tiles(workers=4, log=print):
 
 
 def judge(verdicts):
-    """Claude's verdicts on the survivors of review_tiles: [{id, verdict: "pass"|"block", reason}]. Every verdict
-    needs its reason – the parent asks "why?" later. A pass becomes approvable; a video not listed stays open.
-    -> {"pass": n, "block": n, "open": n}"""
+    """Claude's verdicts on the survivors of review_tiles: [{id, verdict: "pass"|"block", reason, season?}]. Every
+    verdict needs its reason – the parent asks "why?" later. A pass becomes approvable; a video not listed stays
+    open. `season` (an id of seasons.SEASONS, open now): the video is about that holiday and goes on the seasonal
+    list, withdrawn when the season ends. -> {"pass": n, "block": n, "open": n}"""
     for v in verdicts:
         if v.get("verdict") not in ("pass", "block") or not v.get("reason", "").strip():
             raise ValueError(f'{v.get("id")}: needs verdict "pass" or "block" and a reason')
+        if v.get("season") and v["season"] not in seasons.active():
+            raise ValueError(f'{v.get("id")}: season {v["season"]} is not open now ({seasons.active()})')
     path, by_id = f"runs/{config.today()}/approve_review.json", {v["id"]: v for v in verdicts}
     done, index = config.load(path, {}), config.load("approve_index.json", {})
     count, still = Counter(), [r for r in done.values() if not r["reject"] and "accepted" not in r]
@@ -415,6 +421,8 @@ def judge(verdicts):
         if not v:
             continue
         r["accepted"], r["why"] = v["verdict"] == "pass", v["reason"].strip()
+        if v.get("season"):
+            r["season"] = v["season"]
         _remember([r], v["verdict"])
         if r["accepted"]:
             index.setdefault(key(r["title"]), []).insert(0, [round(minutes(r["dur"]) * 60), r["id"], f'reviewed: {r["channel"]}'])
@@ -445,7 +453,8 @@ def approved_videos():
         hits = index.get(key(title), [])
         hit = next((h for h in hits if dur and abs(h[0] - minutes(dur) * 60) <= 2), hits[0] if hits else None)
         out.append({"id": judged.get("id") or (hit and hit[1]), "title": title, "dur": dur, "date": date,
-                    "channel": judged.get("channel") or (hit and hit[2].removeprefix("reviewed: "))})
+                    "channel": judged.get("channel") or (hit and hit[2].removeprefix("reviewed: ")),
+                    "season": judged.get("season")})
     return out
 
 
@@ -555,8 +564,27 @@ def _load_state(path):
                 todo.pop(t, None)
             elif v[0] and date != config.today():
                 state["earlier"][t] = run.get("dur", {}).get(t)
-    state["withdraw"] = todo
+    state["withdraw"] = todo | off_season()
     return state
+
+
+def seasonal():
+    """Videos judged good for a season (judge with "season"), any day: {id: season}"""
+    out = {}
+    for f in sorted((config.DATA / "runs").glob("*/approve_review.json")):
+        out |= {r["id"]: r["season"] for r in json.loads(f.read_text()).values() if r.get("season") and r.get("id")}
+    return out
+
+
+def out_of_season(today=None):
+    """Ids of seasonal videos whose season is closed or turned off: not approved now. -> set"""
+    return {i for i, s in seasonal().items() if not seasons.in_season(s, today)}
+
+
+def off_season():
+    """Approvals of the seasonal list whose season is over: {title: reason} to withdraw. They stay judged good."""
+    over = out_of_season()
+    return {v["title"]: f'off season ({v["season"]})' for v in approved_videos() if v["id"] in over}
 
 
 def _reject_group(reason):
@@ -611,9 +639,40 @@ def rejected_ids():
 def approvable():
     """Index entries Claude has judged (judge). A trusted channel is not enough: one "0% bad" channel also
     carried a fighting series whose titles and captions raised no flag."""
-    bad = rejected_ids()
+    bad = rejected_ids() | out_of_season()
     return {k: good for k, hits in config.load("approve_index.json", {}).items()
             if (good := [h for h in hits if h[2].startswith("reviewed:") and h[1] not in bad])}
+
+
+def seasonal_candidates(sid, per_channel=500, workers=4, log=print):
+    """Look for videos about an open season on the trusted channels (yt-dlp, no API quota): titles about it that
+    pass the title screen become tiles to inspect (review_tiles), then to judge with "season": sid.
+    -> how many were added"""
+    if sid not in seasons.active():
+        raise ValueError(f"{sid} is not open now; open: {seasons.active()}")
+    about, index, bad = seasons.topic(sid), config.load("approve_index.json", {}), rejected_ids()
+    path = f"runs/{config.today()}/approve_cache.json"
+
+    def one(c):
+        rows = [(vid, t, sec) for vid, t, sec, ok in _ytdlp_uploads(c, per_channel)
+                if ok and about.search(t) and 60 <= sec <= MAX_MINUTES * 60 and vid not in bad
+                and not title_screen(t, f"{sec // 60}:{sec % 60:02d}")]
+        log(f'{c["name"]}: {len(rows)} about {sid}')
+        return c["name"], rows
+
+    with ThreadPoolExecutor(workers) as pool:
+        found = list(pool.map(one, _trusted()))
+    state, added = config.load(path, {"tiles": {}, "approved": 0}), 0
+    for name, rows in found:
+        for vid, t, sec in rows:
+            if not any(h[1] == vid for h in index.get(key(t), [])):
+                index.setdefault(key(t), []).append([sec, vid, name])
+            dur = f"{sec // 60}:{sec % 60:02d}"
+            if t not in state.setdefault("pending", {}):
+                state["pending"][t], added = dur, added + 1
+    config.save("approve_index.json", index)
+    config.save(path, state)
+    return added
 
 
 def withdraw(phone, read, state, log, xml=None):
