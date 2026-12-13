@@ -103,11 +103,11 @@ def chapters(desc):
 def flags(v, allowed=("vi", "en")):
     """Automatic flags for a YouTube video resource (see criteria, "Automatic flags")."""
     from .youtube import seconds
-    sn, sec = v["snippet"], seconds(v["contentDetails"]["duration"])
+    sn, sec = v["snippet"], seconds(v["contentDetails"].get("duration", "P0D"))
     ch = chapters(sn.get("description"))
     out = [f"bad_chapter:{t} {n}" for t, n in ch if is_bad(n)]
     out += [f"cat_{c}" for c in categories(sn.get("title") or "")]
-    if sn.get("liveBroadcastContent") in ("live", "upcoming") or v["contentDetails"]["duration"] in ("P0D", "PT0S"):
+    if sn.get("liveBroadcastContent") in ("live", "upcoming") or v["contentDetails"].get("duration", "P0D") in ("P0D", "PT0S"):
         out.append("livestream")
     if sec > 20 * 60 and not ch:
         out.append("long_no_chapters")
