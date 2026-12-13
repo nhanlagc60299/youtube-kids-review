@@ -253,7 +253,7 @@ def _api_uploads(c, limit):
     allowed = config.languages()
     for v in youtube.videos([u[0] for u in youtube.uploads(c["id"])[:limit]]):
         bad = not v["status"].get("madeForKids") or [f for f in video_flags(v, allowed) if f not in LONG_FLAGS]
-        yield v["id"], v["snippet"]["title"], youtube.seconds(v["contentDetails"]["duration"]), not bad
+        yield v["id"], v["snippet"]["title"], youtube.seconds(v["contentDetails"].get("duration", "P0D")), not bad
 
 
 def _ytdlp_uploads(c, limit):
