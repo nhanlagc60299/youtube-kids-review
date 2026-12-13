@@ -30,8 +30,8 @@ dạng chữ qua ADB (`uiautomator dump`), ít tốn token hơn ảnh chụp nhi
 Danh sách duyệt trong app không phải chỗ an toàn: đổi cài đặt nội dung, tạo lại hồ sơ hay cài lại app đều có thể
 xoá nó. Danh sách của gia đình là `approved.json` trong thư mục dữ liệu; app chỉ hiển thị.
 - **core**: duyệt quanh năm.
-- **theo mùa**: chỉ duyệt quanh một dịp lễ (Tết, Trung thu, 1/6, 20/11, Giáng sinh, Vu Lan (chỉ phần biết ơn mẹ),
-  khai giảng, mùa hè…; ngày trong `src/ytkids/seasons.py`, ngày âm lịch tính theo giờ Việt Nam). Hết mùa, lượt
+- **theo mùa**: chỉ duyệt quanh một dịp lễ (15 dịp trong danh sách cứng ở `criteria.md` mục "Ngày lễ": Tết, Trung thu, 1/6,
+  20/11, Giáng sinh, Phục sinh, Vu Lan (chỉ phần biết ơn cha mẹ), khai giảng, mùa hè…; ngày trong `src/ytkids/seasons.py`, ngày âm lịch tính theo giờ Việt Nam). Hết mùa, lượt
   duyệt kế tiếp gỡ chúng khỏi app; video vẫn được ghi là đạt, năm sau duyệt lại không cần chấm lại. Tắt một dịp
   bằng `profile.seasons.off`, ví dụ `["christmas"]`. Halloween không có mùa; mặt tối của các dịp lễ (cô hồn,
   Krampus, cờ bạc, pháo nổ) không bao giờ được duyệt.

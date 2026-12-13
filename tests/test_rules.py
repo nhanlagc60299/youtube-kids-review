@@ -396,6 +396,20 @@ class Seasons(unittest.TestCase):
             self.assertEqual(approve.title_screen("Jingle Bells | Christmas Songs for Kids", "3:00"), "title")
         with mock.patch.object(config, "today", return_value="2026-08-25"):
             self.assertEqual(approve.title_screen("Cúng cô hồn rằm tháng 7", "3:00"), "title")  # never, even in Vu Lan
+        self.assertEqual(len(seasons.SEASONS), 15)
+        for sid, y, want in (("easter", 2026, "2026-04-05"), ("easter", 2027, "2027-03-28"), ("easter", 2025, "2025-04-20"),
+                             ("mothers_day", 2027, "2027-05-09"), ("fathers_day", 2027, "2027-06-20"),
+                             ("mothers_day", 2026, "2026-05-10"), ("earth_day", 2027, "2027-04-22")):
+            self.assertEqual(seasons.day_of(sid, y).isoformat(), want, sid)
+        with mock.patch.object(config, "today", return_value="2027-03-25"):
+            self.assertIsNone(approve.title_screen("Easter Egg Hunt Song | Easter Bunny", "3:00"))
+        for t in ("Day of the Dead Song", "Día de Muertos", "Valentine's Day Song", "April Fools Prank", "Cá tháng Tư",
+                  "Black Friday Toys", "St. Patrick's Day", "Lễ Thanh Minh", "Friday the 13th", "Squid Game Song",
+                  "Xá tội vong nhân", "Walpurgis Night"):
+            self.assertTrue(seasons.ALWAYS_SKIP.search(t), t)
+            self.assertEqual(approve.title_screen(t, "3:00"), "title", t)
+        for t in ("Bé Thanh Minh hát", "Count to 11", "Five Little Ducks", "Phục sinh"):
+            self.assertFalse(seasons.ALWAYS_SKIP.search(t), t)
         with mock.patch.object(config, "profile", return_value={"seasons": {"off": ["christmas"]}}):
             self.assertEqual(seasons.active(dec), [])
 

@@ -107,6 +107,34 @@ games of Numberblocks, Tép Còi), "battle" (Battle of the Bands), "kiss" (Bluey
 (Sesame, CBeebies), "jealous" (emotion lessons), ALL-CAPS titles and many emoji (VTV7 KIDS,
 Numberblocks). Claude still checks these by eye.
 
+## Holidays (hard list, 2026-12-13)
+Only these holidays have an approval season (`src/ytkids/seasons.py`). In season only the holiday's own words pass
+the title screen; every other gate stays. A holiday not listed has no season: its videos are judged like any video.
+
+| Holiday | Date | Season | Still blocked in season |
+|---|---|---|---|
+| New Year | 1 Jan | 28 Dec – 3 Jan | drinking parties, loud bangs |
+| Tết (incl. Kitchen Gods, first full moon) | 1st day of lunar month 1 | 21 days before – 14 after | bầu cua, card games, firecrackers, lucky-money unboxing |
+| Women's Day | 8 Mar | 7 days before | |
+| Hung Kings' Day | 10th of lunar month 3 | 7 days before | fights (violence gate) |
+| Easter | Easter Sunday | 10 days before | crucifixion, chocolate-egg unboxing |
+| Earth Day | 22 Apr | 7 days before | disaster footage |
+| Mother's Day | 2nd Sunday of May | 7 days before | |
+| Children's Day | 1 Jun | 7 days before | gift unboxing |
+| Father's Day | 3rd Sunday of June | 7 days before | |
+| Summer | 1 Jun – 31 Aug | whole season | drowning, dangerous challenges |
+| Vu Lan (gratitude to parents only) | 15th of lunar month 7 | 7 days before | hungry ghosts, offerings to them |
+| Back to school | 5 Sep | 14 days before | |
+| Mid-Autumn | 15th of lunar month 8 | 14 days before | scary masks, ghost stories |
+| Vietnamese Teachers' Day | 20 Nov | 7 days before | |
+| Christmas | 25 Dec | 1 – 26 Dec | Krampus, scary Santa, Santa pranks, gift unboxing |
+
+**Blocked all year** (`seasons.ALWAYS_SKIP`, a title naming them is never approved): Halloween (gate 8); hungry
+ghosts (cô hồn, xá tội vong nhân); Day of the Dead (death); Krampus (monster); Friday the 13th, Walpurgis (horror,
+witches); April Fools' (pranks); Valentine's Day, Thất Tịch (romance); Black Friday, Cyber Monday, 11.11/12.12 sales
+(shopping); St Patrick's, Oktoberfest (alcohol); Guy Fawkes, Bonfire Night (burning effigies); Thanh minh (graves);
+Squid Game, Five Nights at Freddy's, Poppy Playtime (violence, horror).
+
 ## When the criteria change: re-check what passed before
 A new rule applies to old decisions too. Run `ytkids reaudit` once after a change:
 - **Approved-content mode:** every video approved on any day is checked again. Titles that fail a rule now
