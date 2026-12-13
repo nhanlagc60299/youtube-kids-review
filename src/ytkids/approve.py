@@ -108,7 +108,8 @@ def on_browse(xml_text):
 
 def left_mode(xml_text, windows=""):
     """The app has dropped approval mode: the child's list, or its profile settings (seen 13/12/2026)."""
-    return bool(find(xml_text, "Approved for you")) or "ProfileSettingsActivity" in windows
+    focus = [line for line in windows.splitlines() if "mCurrentFocus" in line]
+    return bool(find(xml_text, "Approved for you")) or "ProfileSettingsActivity" in "".join(focus)
 
 
 def channel_title(xml_text):
