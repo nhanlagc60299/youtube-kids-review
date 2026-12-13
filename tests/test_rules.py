@@ -483,3 +483,12 @@ class Ledger(unittest.TestCase):
             self.assertIn("backup", log)
             (config.DATA / "approved.json").unlink()
             self.assertEqual(ledger.restore_files(dest), ["approved.json"])
+
+
+class LeftModeTest(unittest.TestCase):
+    def test_left_mode(self):
+        from ytkids.approve import left_mode
+        node = '<hierarchy><node text="{}" content-desc="" bounds="[0,0][10,10]"/></hierarchy>'
+        self.assertTrue(left_mode(node.format("Approved for you")))
+        self.assertTrue(left_mode(node.format("x"), "mCurrentFocus=Window{1 u0 com.google.android.apps.youtube.kids/.settings.parent.ProfileSettingsActivity}"))
+        self.assertFalse(left_mode(node.format("Parent approval mode"), "MainActivity"))
