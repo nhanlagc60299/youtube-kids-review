@@ -163,6 +163,8 @@ class Phone:
             xml = self.screen()
             if on_browse(xml):
                 return xml
+            if find(xml, "Approved for you"):  # the child's list: Back from here only leaves the app (13/12/2026)
+                break
             home = find(xml, "Home") if find(xml, MODE) and not channel_title(xml) else None
             if home:
                 self.tap((home[0] + home[2]) // 2, (home[1] + home[3]) // 2, 3)
