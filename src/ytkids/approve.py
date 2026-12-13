@@ -115,7 +115,8 @@ def left_mode(xml_text, windows=""):
 def backable(xml_text):
     """Screens Back safely leaves for the list: a playing video, the search page, a channel page."""
     return any(find(xml_text, label) for label in ("Clear query", "Search YouTube Kids")) or any(
-        n.get("content-desc", "").endswith(TO_CHANNEL) for n in ET.fromstring(xml_text).iter("node")) or bool(
+        n.get("content-desc", "").endswith(TO_CHANNEL) or n.get("resource-id", "").endswith("/watch_player")
+        for n in ET.fromstring(xml_text).iter("node")) or bool(
         channel_title(xml_text))
 
 
