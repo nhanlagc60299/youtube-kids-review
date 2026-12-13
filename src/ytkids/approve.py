@@ -106,6 +106,11 @@ def on_browse(xml_text):
             and channel_title(xml_text) is None)  # a channel page keeps Home selected too
 
 
+def left_mode(xml_text, windows=""):
+    """The app has dropped approval mode: the child's list, or its profile settings (seen 13/12/2026)."""
+    return bool(find(xml_text, "Approved for you")) or "ProfileSettingsActivity" in windows
+
+
 def channel_title(xml_text):
     """Name on a channel page, None on any other screen."""
     return next((n.get("text") for n in ET.fromstring(xml_text).iter("node")
@@ -134,6 +139,9 @@ class Phone:
                                      if "YTKIDS_ADB_PORT" in os.environ else {})}
 
     def run(self, *args):
+        if "dump" not in str(args) and args[:1] != ("exec-out",):  # every input, for when the app leaves its mode
+            with open(config.run_dir() / "adb.log", "a") as f:
+                f.write(f"{time.strftime('%H:%M:%S')} {' '.join(args)}\n")
         return subprocess.run([self.adb, "-s", self.serial, *args], capture_output=True, text=True, env=self.env).stdout
 
     def screen(self):
@@ -163,8 +171,8 @@ class Phone:
             xml = self.screen()
             if on_browse(xml):
                 return xml
-            if find(xml, "Approved for you"):  # the child's list: Back from here only leaves the app (13/12/2026)
-                break
+            if left_mode(xml, self.run("shell", "dumpsys", "window", "displays")):
+                break  # Back from the child's list or the profile settings only leaves the app (13/12/2026)
             home = find(xml, "Home") if find(xml, MODE) and not channel_title(xml) else None
             if home:
                 self.tap((home[0] + home[2]) // 2, (home[1] + home[3]) // 2, 3)
