@@ -13,7 +13,10 @@ import re
 
 from . import config
 
-# id: (Vietnamese name, ("solar"|"lunar", month, day), days before, days after, topic words)
+# The hard allowlist (parent decision 13/12/2026): only these holidays have a season. Any other holiday has none:
+# its videos are judged like any video and its words are not let through.
+# id: (Vietnamese name, date, days before, days after, topic words)
+# date: ("solar"|"lunar", month, day) | ("easter",) | ("nth", month, weekday 0=Mon, n)
 SEASONS = {
     "new_year": ("Tết Dương lịch", ("solar", 1, 1), 4, 2, r"new year|năm mới|countdown|đếm ngược"),
     "tet": ("Tết Nguyên đán", ("lunar", 1, 1), 21, 14,
@@ -21,7 +24,13 @@ SEASONS = {
             r"múa lân|lion dance|ông công|ông táo|chúc tết|happy new year"),
     "women_day": ("Quốc tế Phụ nữ 8/3", ("solar", 3, 8), 7, 1, r"8/3|8 tháng 3|phụ nữ|women'?s day|tặng mẹ|tặng bà|tặng cô"),
     "hung_kings": ("Giỗ Tổ Hùng Vương", ("lunar", 3, 10), 7, 1, r"hùng vương|giỗ tổ|bánh chưng|bánh giầy|bánh giày|lang liêu"),
+    "easter": ("Phục sinh", ("easter",), 10, 1,
+               r"easter|phục sinh|trứng phục sinh|egg hunt|easter bunny|thỏ phục sinh|tô màu trứng"),
+    "earth_day": ("Ngày Trái Đất", ("solar", 4, 22), 7, 1,
+                  r"earth day|ngày trái đất|trồng cây|plant a tree|recycl|tái chế|phân loại rác|save water|tiết kiệm nước"),
+    "mothers_day": ("Ngày của Mẹ", ("nth", 5, 6, 2), 7, 1, r"mother'?s day|ngày của mẹ|tặng mẹ|thiệp mẹ|i love (you )?mom"),
     "children_day": ("Quốc tế Thiếu nhi 1/6", ("solar", 6, 1), 7, 1, r"thiếu nhi|1/6|1 tháng 6|children'?s day"),
+    "fathers_day": ("Ngày của Cha", ("nth", 6, 6, 3), 7, 1, r"father'?s day|ngày của (cha|bố)|tặng bố|i love (you )?dad"),
     "summer": ("Mùa hè", ("solar", 6, 1), 0, 91, r"mùa hè|summer|đi biển|bãi biển|beach|bơi|swim|kem|ice cream"),
     "vu_lan": ("Vu Lan (biết ơn mẹ)", ("lunar", 7, 15), 7, 1, r"vu lan|bông hồng cài áo|ơn mẹ|cha mẹ|thương mẹ|mother"),
     "back_to_school": ("Khai giảng", ("solar", 9, 5), 14, 3, r"khai giảng|back to school|first day of school|đến trường|đi học"),
@@ -33,9 +42,15 @@ SEASONS = {
                   r"christmas|xmas|santa|giáng sinh|noel|jingle bells?|reindeer|tuần lộc|snowman|người tuyết|"
                   r"cây thông|christmas tree|merry"),
 }
-# Never approved, in or out of season: the dark side of these holidays.
-ALWAYS_SKIP = re.compile(r"cô hồn|ma quỷ|hungry ghost|krampus|grinch|scary santa|evil santa|santa prank|bầu cua|"
-                         r"đánh bài|cờ bạc|pháo nổ|firecrackers?", re.I)
+# The denylist: never approved, any day. The dark side of allowed holidays, and holidays that are bad for a small
+# child as a whole (death, horror, pranks, romance, shopping, alcohol). Halloween is in approve.SKIP and rules.py.
+ALWAYS_SKIP = re.compile(
+    r"cô hồn|xá tội vong nhân|ma quỷ|hungry ghost|krampus|grinch|scary santa|evil santa|santa prank|bầu cua|"
+    r"đánh bài|cờ bạc|pháo nổ|firecrackers?|crucifixion|đóng đinh|"
+    r"day of the dead|d[íi]a de (los )?muertos|friday the 13|thứ sáu ngày 13|walpurgis|april fool|cá tháng tư|"
+    r"valentine|thất tịch|black friday|cyber monday|(11\.11|12\.12) ?sale|siêu sale|st\.? patrick|saint patrick|"
+    r"oktoberfest|guy fawkes|bonfire night|tết thanh minh|lễ thanh minh|squid game|five nights at freddy|\bfnaf\b|"
+    r"poppy playtime", re.I)
 
 
 # --- lunar calendar (Ho Ngoc Duc) ---
@@ -118,8 +133,28 @@ def lunar_to_solar(day, month, year, tz=7):
 
 
 # --- windows ---
+def easter(year):
+    """Western Easter Sunday (anonymous Gregorian algorithm)."""
+    a, b, c = year % 19, year // 100, year % 100
+    d, e = b // 4, b % 4
+    g = (8 * b + 13) // 25
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = c // 4, c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 19 * l) // 433
+    month = (h + l - 7 * m + 90) // 25
+    return dt.date(year, month, (h + l - 7 * m + 33 * month + 19) % 32)
+
+
 def day_of(sid, year):
-    kind, m, d = SEASONS[sid][1]
+    when = SEASONS[sid][1]
+    if when[0] == "easter":
+        return easter(year)
+    if when[0] == "nth":  # e.g. second Sunday of May
+        _, m, weekday, n = when
+        first = dt.date(year, m, 1)
+        return first + dt.timedelta((weekday - first.weekday()) % 7 + 7 * (n - 1))
+    kind, m, d = when
     return lunar_to_solar(d, m, year) if kind == "lunar" else dt.date(year, m, d)
 
 

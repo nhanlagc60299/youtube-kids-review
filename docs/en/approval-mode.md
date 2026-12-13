@@ -31,8 +31,8 @@ automation MCP such as [mobile-mcp](https://github.com/mobile-next/mobile-mcp) c
 The app's approval list is not a safe place: changing the content setting, recreating the profile or resetting
 the app can clear it. The family's own list is `approved.json` in the data folder; the app only shows it.
 - **core**: approved all year.
-- **seasonal**: approved only around a holiday (Tết, Mid-Autumn, 1 June, 20 November, Christmas, Vu Lan
-  (gratitude to mothers only), back to school, summer…; dates in `src/ytkids/seasons.py`, lunar dates computed
+- **seasonal**: approved only around a holiday of the hard list in `criteria.md` "Holidays" (15: Tết,
+  Mid-Autumn, 1 June, 20 November, Christmas, Easter, Vu Lan (gratitude to parents only), back to school, summer…; dates in `src/ytkids/seasons.py`, lunar dates computed
   for UTC+7). When the season ends, the next walk withdraws them; they stay judged good and come back the next
   year without a new judgment. Turn a holiday off with `profile.seasons.off`, e.g. `["christmas"]`.
   Halloween has no season, and the dark side of holidays (hungry ghosts, Krampus, gambling, firecrackers) is

@@ -108,6 +108,34 @@ của Numberblocks, Tép Còi), "battle" (Battle of the Bands), "kiss" (Bluey, S
 (Sesame, CBeebies), "jealous" (bài dạy cảm xúc), viết HOA cả câu và nhiều emoji (VTV7 KIDS,
 Numberblocks). Claude vẫn soi bằng mắt.
 
+## Ngày lễ (danh sách cứng, 13/12/2026)
+Chỉ các dịp dưới đây có mùa duyệt (`src/ytkids/seasons.py`). Trong mùa, chỉ từ của chính dịp đó được qua bước lọc
+tiêu đề; mọi cổng khác giữ nguyên. Dịp không có trong danh sách thì không có mùa: video được chấm như video thường.
+
+| Dịp | Ngày | Mùa duyệt | Vẫn chặn trong mùa |
+|---|---|---|---|
+| Tết Dương lịch | 1/1 | 28/12 – 3/1 | tiệc rượu, tiếng nổ lớn |
+| Tết Nguyên đán (gồm ông Công ông Táo, Rằm tháng Giêng) | mùng 1 tháng Giêng âm lịch | 21 ngày trước – 14 ngày sau | bầu cua, đánh bài, pháo nổ, đập hộp lì xì |
+| Quốc tế Phụ nữ | 8/3 | 7 ngày trước | |
+| Giỗ Tổ Hùng Vương | 10/3 âm lịch | 7 ngày trước | cảnh đánh nhau (cổng bạo lực) |
+| Phục sinh | Chủ nhật Phục sinh | 10 ngày trước | đóng đinh, đập hộp trứng socola |
+| Ngày Trái Đất | 22/4 | 7 ngày trước | cảnh thảm hoạ |
+| Ngày của Mẹ | Chủ nhật thứ 2 tháng 5 | 7 ngày trước | |
+| Quốc tế Thiếu nhi | 1/6 | 7 ngày trước | đập hộp quà |
+| Ngày của Cha | Chủ nhật thứ 3 tháng 6 | 7 ngày trước | |
+| Mùa hè | 1/6 – 31/8 | cả mùa | đuối nước, thử thách nguy hiểm |
+| Vu Lan (chỉ phần biết ơn cha mẹ) | 15/7 âm lịch | 7 ngày trước | cô hồn, cúng cô hồn |
+| Khai giảng | 5/9 | 14 ngày trước | |
+| Trung thu | 15/8 âm lịch | 14 ngày trước | mặt nạ đáng sợ, truyện ma |
+| Ngày Nhà giáo VN | 20/11 | 7 ngày trước | |
+| Giáng sinh | 25/12 | 1/12 – 26/12 | Krampus, ông già Noel đáng sợ, Santa prank, đập hộp quà |
+
+**Chặn quanh năm** (`seasons.ALWAYS_SKIP`, tiêu đề có tên này không bao giờ được duyệt): Halloween (tiêu chí 8);
+cô hồn, xá tội vong nhân, Hungry Ghost (ma); Day of the Dead (cái chết); Krampus (quái vật); thứ Sáu ngày 13,
+Walpurgis (kinh dị, phù thuỷ); Cá tháng Tư (prank); Valentine, Thất Tịch (tình yêu đôi lứa); Black Friday,
+Cyber Monday, sale 11.11/12.12 (mua sắm); St Patrick's, Oktoberfest (rượu bia); Guy Fawkes, Bonfire Night (đốt
+hình nhân); Thanh minh (mồ mả); Squid Game, Five Nights at Freddy's, Poppy Playtime (bạo lực, kinh dị).
+
 ## Khi tiêu chí thay đổi: duyệt lại những gì đã cho qua
 Luật mới áp cả cho quyết định cũ. Sau mỗi lần đổi tiêu chí, chạy `ytkids reaudit` một lần:
 - **Chế độ duyệt nội dung:** mọi video đã duyệt (mọi ngày) được xét lại. Tiêu đề nay trượt luật thì được đánh
